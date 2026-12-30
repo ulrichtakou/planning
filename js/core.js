@@ -447,6 +447,13 @@
     return { total, filled, met, avg: filled ? total / filled : 0 };
   }
 
+  // Avancement d'un projet : étapes cochées, ou valeur chiffrée.
+  function projectProgress(p) {
+    const steps = p.steps || [];
+    const current = p.bySteps ? steps.filter(x => x.done).length : p.current, target = p.bySteps ? steps.length : p.target;
+    return { current, target, pct: target ? Math.round(current / target * 100) : 0 };
+  }
+
   // Heures par catégorie sur une période
   function hours(state, from, to) {
     const r = {};
@@ -462,5 +469,5 @@
   return { addDays, diffDays, dow, weekStart, monthStart, monthEnd, daysInMonth, addMonths, localDate, isDate, range,
     toMin, toHM, fmtDur, uid, clone, matches, occurrences, getOcc, getAct, addActivity, updateOcc, deleteOcc, cutSeries, setDone,
     freeSlot, postpone, spread, drop, computeReview, archiveReviews, refreshReviews, review, summary,
-    habitValue, habitMet, habitStats, hours };
+    habitValue, habitMet, habitStats, projectProgress, hours };
 });

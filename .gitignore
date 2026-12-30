@@ -1,3 +1,5 @@
 .DS_Store
 *.docx
 mon-planning-*.json
+node_modules/
+tests/navigateur/captures/

@@ -61,7 +61,7 @@
 
   function create(today) {
     const state = {
-      version: 2,
+      version: 3,
       name: '', // demandé au premier lancement
       firstDate: today,
       fixedChecked: false,
@@ -75,7 +75,7 @@
       ],
       logs: {}, meals: {},
       projects: [
-        { id: 'p-business', name: 'Développement de mon business', cat: 'business', current: 0, target: 100, unit: '%', step: 5 },
+        { id: 'p-business', name: 'Développement de mon business', cat: 'business', current: 0, target: 100, unit: '%', step: 5, bySteps: true, steps: [] },
         { id: 'p-epargne', name: 'Mon épargne', cat: 'perso', current: 0, target: 0, unit: '€', step: 10 },
         { id: 'p-certif', name: 'Certifications obtenues', cat: 'certif', current: 0, target: 1, unit: 'certification(s)', step: 1 }
       ]

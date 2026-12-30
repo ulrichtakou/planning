@@ -1,0 +1,813 @@
+{
+ "version": 2,
+ "name": "Léa",
+ "firstDate": "2027-01-04",
+ "fixedChecked": false,
+ "categories": [
+  {
+   "id": "anglais",
+   "name": "Anglais",
+   "icon": "💬",
+   "color": "#0FA3B1",
+   "goal": 180
+  },
+  {
+   "id": "chinois",
+   "name": "Chinois",
+   "icon": "🏮",
+   "color": "#E4577B",
+   "goal": 60
+  },
+  {
+   "id": "du",
+   "name": "DU",
+   "icon": "🎓",
+   "color": "#7A6FDB",
+   "goal": 0
+  },
+  {
+   "id": "revisions",
+   "name": "Révisions du DU",
+   "icon": "📖",
+   "color": "#B07CE0",
+   "goal": 180
+  },
+  {
+   "id": "migrations",
+   "name": "Formation migrations",
+   "icon": "🌍",
+   "color": "#2F80C9",
+   "goal": 150,
+   "askDetail": true
+  },
+  {
+   "id": "travail",
+   "name": "Travail",
+   "icon": "💼",
+   "color": "#5B7083",
+   "goal": 0
+  },
+  {
+   "id": "coursup",
+   "name": "Cours supplémentaires",
+   "icon": "✏️",
+   "color": "#D98A1F",
+   "goal": 0
+  },
+  {
+   "id": "certif",
+   "name": "Certifications",
+   "icon": "🏅",
+   "color": "#B8860B",
+   "goal": 0
+  },
+  {
+   "id": "business",
+   "name": "Mon business",
+   "icon": "💡",
+   "color": "#D4528F",
+   "goal": 90
+  },
+  {
+   "id": "contenu",
+   "name": "Création de contenu",
+   "icon": "🎬",
+   "color": "#F0719A",
+   "goal": 90
+  },
+  {
+   "id": "sport",
+   "name": "Sport & santé",
+   "icon": "🌿",
+   "color": "#3C9D6B",
+   "goal": 90
+  },
+  {
+   "id": "alimentation",
+   "name": "Alimentation",
+   "icon": "🥗",
+   "color": "#7FA63A",
+   "goal": 0
+  },
+  {
+   "id": "perso",
+   "name": "Vie personnelle",
+   "icon": "🌸",
+   "color": "#C76BB0",
+   "goal": 0
+  },
+  {
+   "id": "libre",
+   "name": "Temps libre",
+   "icon": "☁️",
+   "color": "#6FB7C4",
+   "goal": 0
+  }
+ ],
+ "activities": [
+  {
+   "title": "Petit-déjeuner",
+   "cat": "alimentation",
+   "priority": "important",
+   "start": "08:00",
+   "dur": 30,
+   "track": false,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la0fksr",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Déjeuner",
+   "cat": "alimentation",
+   "priority": "important",
+   "start": "12:30",
+   "dur": 60,
+   "track": false,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la16sy6",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Dîner",
+   "cat": "alimentation",
+   "priority": "important",
+   "start": "19:30",
+   "dur": 45,
+   "track": false,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la21log",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Cours du DU",
+   "cat": "du",
+   "priority": "fixe",
+   "start": "09:00",
+   "dur": 210,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la3fjcm",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     2
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": false,
+   "toCheck": true
+  },
+  {
+   "title": "Travail (matin)",
+   "cat": "travail",
+   "priority": "fixe",
+   "start": "09:00",
+   "dur": 210,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la4dkqc",
+   "date": "2027-01-06",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     3,
+     5
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": false,
+   "toCheck": true
+  },
+  {
+   "title": "Travail (après-midi)",
+   "cat": "travail",
+   "priority": "fixe",
+   "start": "13:30",
+   "dur": 210,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la5jfsy",
+   "date": "2027-01-06",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     3,
+     5
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": false,
+   "toCheck": true
+  },
+  {
+   "title": "Examen d’anglais en présentiel",
+   "cat": "anglais",
+   "priority": "fixe",
+   "start": "10:00",
+   "dur": 60,
+   "track": true,
+   "goal": false,
+   "milestone": true,
+   "detail": "",
+   "id": "amy9xh6la62k9v",
+   "date": "2027-01-07",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     4
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": false,
+   "toCheck": true
+  },
+  {
+   "title": "Anglais sur ordinateur",
+   "cat": "anglais",
+   "priority": "important",
+   "start": "14:00",
+   "dur": 75,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la7dtw9",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     2
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Anglais sur ordinateur (dernière révision)",
+   "cat": "anglais",
+   "priority": "important",
+   "start": "18:00",
+   "dur": 30,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la8s9aq",
+   "date": "2027-01-06",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     3
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Anglais plaisir : podcast ou série",
+   "cat": "anglais",
+   "priority": "facultatif",
+   "start": "17:30",
+   "dur": 30,
+   "track": true,
+   "goal": false,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6la90sji",
+   "date": "2027-01-08",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     5
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Anglais plaisir : podcast ou série",
+   "cat": "anglais",
+   "priority": "facultatif",
+   "start": "18:45",
+   "dur": 30,
+   "track": true,
+   "goal": false,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laaub1g",
+   "date": "2027-01-09",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     6,
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Révisions du DU",
+   "cat": "revisions",
+   "priority": "important",
+   "start": "16:00",
+   "dur": 60,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6labpomt",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1,
+     4
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Révisions du DU",
+   "cat": "revisions",
+   "priority": "important",
+   "start": "11:15",
+   "dur": 60,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laczgty",
+   "date": "2027-01-10",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Devoirs du DU",
+   "cat": "du",
+   "priority": "important",
+   "start": "16:00",
+   "dur": 60,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6ladiy9b",
+   "date": "2027-01-05",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     2
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Formation migrations",
+   "cat": "migrations",
+   "priority": "important",
+   "start": "14:00",
+   "dur": 90,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laep21g",
+   "date": "2027-01-07",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     4
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Formation migrations",
+   "cat": "migrations",
+   "priority": "important",
+   "start": "10:00",
+   "dur": 60,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laf3uqr",
+   "date": "2027-01-09",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     6
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Chinois",
+   "cat": "chinois",
+   "priority": "important",
+   "start": "18:00",
+   "dur": 30,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lagn5as",
+   "date": "2027-01-05",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     2
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Chinois",
+   "cat": "chinois",
+   "priority": "important",
+   "start": "10:30",
+   "dur": 30,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lah3hbp",
+   "date": "2027-01-10",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Certification : avancer d’un module",
+   "cat": "certif",
+   "priority": "facultatif",
+   "start": "11:30",
+   "dur": 45,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lail1db",
+   "date": "2027-01-07",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     4
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Développer mon business",
+   "cat": "business",
+   "priority": "important",
+   "start": "14:00",
+   "dur": 90,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laj0sdi",
+   "date": "2027-01-09",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     6
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Cours supplémentaire",
+   "cat": "coursup",
+   "priority": "facultatif",
+   "start": "16:15",
+   "dur": 60,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laknvm7",
+   "date": "2027-01-09",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     6
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Création de contenu",
+   "cat": "contenu",
+   "priority": "important",
+   "start": "14:30",
+   "dur": 90,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laly4te",
+   "date": "2027-01-10",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Sport ou marche active",
+   "cat": "sport",
+   "priority": "important",
+   "start": "18:00",
+   "dur": 45,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lampqm6",
+   "date": "2027-01-04",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     1
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Sport ou marche active",
+   "cat": "sport",
+   "priority": "important",
+   "start": "18:15",
+   "dur": 45,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lan6eyk",
+   "date": "2027-01-08",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     5
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Bilan de la semaine et épargne",
+   "cat": "perso",
+   "priority": "important",
+   "start": "17:30",
+   "dur": 30,
+   "track": true,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6laoutd3",
+   "date": "2027-01-10",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     7
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  },
+  {
+   "title": "Temps libre",
+   "cat": "libre",
+   "priority": "facultatif",
+   "start": "20:30",
+   "dur": 90,
+   "track": false,
+   "goal": true,
+   "milestone": false,
+   "detail": "",
+   "id": "amy9xh6lapyak4",
+   "date": "2027-01-06",
+   "recur": {
+    "freq": "weekly",
+    "days": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "every": 1,
+    "until": null
+   },
+   "overrides": {},
+   "auto": true
+  }
+ ],
+ "done": {
+  "amy9xh6la3fjcm|2027-01-04": {
+   "minutes": 210,
+   "at": "2027-01-04T09:00:00.000Z"
+  }
+ },
+ "postponed": [],
+ "dropped": [],
+ "reviews": {},
+ "habits": [
+  {
+   "id": "pas",
+   "name": "Pas",
+   "icon": "👟",
+   "unit": "pas",
+   "target": 5000,
+   "step": 1000
+  },
+  {
+   "id": "eau",
+   "name": "Eau",
+   "icon": "💧",
+   "unit": "L",
+   "target": 1.5,
+   "step": 0.25
+  },
+  {
+   "id": "kcal",
+   "name": "Calories",
+   "icon": "🍓",
+   "unit": "kcal",
+   "target": 1500,
+   "max": true,
+   "source": "meals"
+  },
+  {
+   "id": "ang30",
+   "name": "Anglais",
+   "icon": "💬",
+   "unit": "min",
+   "target": 30,
+   "source": "cat:anglais"
+  }
+ ],
+ "logs": {},
+ "meals": {},
+ "projects": [
+  {
+   "id": "p-business",
+   "name": "Développement de mon business",
+   "cat": "business",
+   "current": 0,
+   "target": 100,
+   "unit": "%",
+   "step": 5
+  },
+  {
+   "id": "p-epargne",
+   "name": "Mon épargne",
+   "cat": "perso",
+   "current": 0,
+   "target": 0,
+   "unit": "€",
+   "step": 10
+  },
+  {
+   "id": "p-certif",
+   "name": "Certifications obtenues",
+   "cat": "certif",
+   "current": 0,
+   "target": 1,
+   "unit": "certification(s)",
+   "step": 1
+  }
+ ]
+}

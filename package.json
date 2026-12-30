@@ -1,0 +1,10 @@
+{
+  "name": "mon-planning",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "test:navigateur": "node --test tests/navigateur/*.test.js",
+    "version": "node tests/version.js"
+  },
+  "devDependencies": { "playwright-core": "^1.66.1" }
+}

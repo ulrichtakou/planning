@@ -1,7 +1,7 @@
 /* Interface. Toutes les vues lisent le même `state` et passent par commit() pour le modifier. */
 (function () {
   'use strict';
-  const C = window.Core, P = window.Planner;
+  const C = window.Core, P = window.Planner, Cal = window.Calendar;
   const KEY = 'planning_v1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -55,6 +55,11 @@
       const auto = new Set(base.activities.filter(a => a.auto).map(id));
       for (const a of s.activities) a.auto = !!a.recur && a.recur.freq === 'weekly' && auto.has(id(a));
       s.version = 2;
+    }
+    if (s.version < 3) { // le business se suit par étapes, sauf si un pourcentage a déjà été saisi
+      const p = s.projects.find(x => x.id === 'p-business');
+      if (p && p.unit === '%' && !p.current) Object.assign(p, { bySteps: true, steps: p.steps || [] });
+      s.version = 3;
     }
     return s;
   }
@@ -149,7 +154,7 @@
     const R = 50, L = 2 * Math.PI * R;
     const hello = d === today ? `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${state.name ? ' ' + state.name : ''}, on est ${long(d)}` : long(d);
 
-    return navBar(hello) + (d === today ? nameNotice() + fixedNotice() + backupNotice() + leftovers() : '') +
+    return navBar(hello) + (d === today ? nameNotice() + fixedNotice() + backupNotice() + calendarNotice() + leftovers() : '') +
     `<section class="hero" aria-label="Progression du jour">
       <div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>
       <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}</div>
@@ -159,7 +164,8 @@
       <section class="card"><div class="card-head"><h2>Mon planning horaire</h2><button class="btn btn-soft btn-sm" data-act="new" data-date="${d}">+ Ajouter</button></div>
         <div class="untimed" data-drop="${d}" data-untimed style="${untimed.length ? 'margin-bottom:10px' : 'min-height:12px'}">${untimed.map(o => block(o, '')).join('')}</div>
         <div class="tl">${hoursCol(h0, h1, ppm)}${column(d, all, h0, h1, ppm)}</div>${legend()}
-        <p class="muted" style="margin-top:8px">Glisse une activité pour changer son heure, tire son bord bas pour changer sa durée.</p></section>
+        <p class="muted" style="margin-top:8px">Glisse une activité pour changer son heure, tire son bord bas pour changer sa durée.</p>
+        <button class="link" style="margin-top:10px" data-act="calDlg">Recevoir des rappels sur mon téléphone</button></section>
       <div class="stack todo-side">
         <section class="card"><h2>Mes objectifs du jour</h2>${todoList(tasks)}</section>
         <section class="card"><h2>Mes suivis</h2><div class="habits">${state.habits.map(h => habitCard(h, d)).join('')}</div></section>
@@ -210,6 +216,11 @@
     if (C.diffDays(last, today) < 7 || (state.backupSnooze && state.backupSnooze > today)) return '';
     return `<section class="notice"><h2>Garde une copie de ton planning</h2><p>${state.lastExport ? `Ta dernière copie date du ${long(state.lastExport)}.` : 'Tes données ne sont que sur cet appareil.'} Envoie-toi le fichier ou range-le dans tes documents : tu pourras tout retrouver en cas de problème.</p>
       <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn" data-act="export">Garder une copie</button><button class="btn btn-line" data-act="backupLater">Me le rappeler demain</button></div></section>`;
+  }
+  function calendarNotice() {
+    const c = state.calendar;
+    if (!c || C.diffDays(today, c.until) > 3) return '';
+    return `<section class="notice slim"><p><b>${c.until < today ? 'Tes rappels se sont arrêtés' : 'Tes rappels s’arrêtent'} ${c.until === today ? 'aujourd’hui' : 'le ' + long(c.until)}.</b></p><div class="actions"><button class="btn btn-line btn-sm" data-act="calStop">Ne plus me le dire</button><button class="btn btn-sm" data-act="calDlg">Ajouter la suite</button></div></section>`;
   }
   function pending() {
     const from = [C.addDays(today, -7), state.firstDate].sort()[1];
@@ -360,8 +371,9 @@
     return `<div class="bar"><h1>Mes objectifs</h1><button class="btn btn-soft" data-act="projEdit">+ Ajouter un objectif</button></div>
     <div class="two"><div class="stack">
       <section class="card"><h2>Mes projets</h2>${state.projects.length ? state.projects.map(p => {
-        const pct = p.target ? Math.round(p.current / p.target * 100) : 0, k = esc(p.id);
-        return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(cat(p.cat).color)}">${esc(cat(p.cat).icon)}</span><span class="grow">${esc(p.name)}<br><span class="muted">${p.target ? `${nf(p.current)} sur ${nf(p.target)} ${esc(p.unit)}` : `${nf(p.current)} ${esc(p.unit)}, montant visé à définir`}</span></span><span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span><button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${p.target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
+        const { current, target, pct } = C.projectProgress(p), k = esc(p.id);
+        const sub = p.bySteps ? (target ? `${current} étape${current > 1 ? 's' : ''} terminée${current > 1 ? 's' : ''} sur ${target}` : 'Ajoute une première étape') : target ? `${nf(current)} sur ${nf(target)} ${esc(p.unit)}` : `${nf(current)} ${esc(p.unit)}, montant visé à définir`;
+        return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(cat(p.cat).color)}">${esc(cat(p.cat).icon)}</span><span class="grow">${esc(p.name)}<br><span class="muted">${sub}</span></span>${p.bySteps ? '' : `<span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span>`}<button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}${p.bySteps ? stepList(p) : ''}</div>`;
       }).join('') : '<p class="muted">Aucun projet pour l’instant.</p>'}</section>
       <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li><span class="grow"><b>${esc(h.icon)} ${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
       <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2><button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button></div><ul class="plain">${series.map(a => `<li><span class="grow"><b>${esc(cat(a.cat).icon)} ${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
@@ -369,6 +381,11 @@
         const x = hw[c.id] || { done: 0, doneGoal: 0 }, pct = c.goal ? Math.round(x.doneGoal / c.goal * 100) : 0;
         return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(c.color)}">${esc(c.icon)}</span><span class="grow">${esc(c.name)}<br><span class="muted">${c.goal ? `${C.fmtDur(x.doneGoal)} sur ${C.fmtDur(c.goal)} cette semaine` : x.done ? `${C.fmtDur(x.done)} cette semaine` : 'pas d’objectif chiffré'}</span></span><button class="btn btn-line btn-sm" data-act="catEdit" data-key="${esc(c.id)}" aria-label="Modifier ${esc(c.name)}">Modifier</button></div>${c.goal ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
       }).join('')}</section></div>`;
+  }
+  function stepList(p) {
+    const k = esc(p.id);
+    return `<ul class="steps">${(p.steps || []).map(x => `<li class="${x.done ? 'is-done' : ''}"><input type="checkbox" class="check" data-act="step" data-key="${k}" data-arg="${esc(x.id)}" ${x.done ? 'checked' : ''} aria-label="Étape terminée : ${esc(x.text)}"><span class="grow t">${esc(x.text)}</span><button class="icon-btn sm" data-act="stepDel" data-key="${k}" data-arg="${esc(x.id)}" aria-label="Supprimer l’étape ${esc(x.text)}">×</button></li>`).join('')}</ul>
+      <form class="step-form" data-form="step" data-key="${k}"><input name="text" required maxlength="140" autocomplete="off" aria-label="Nouvelle étape pour ${esc(p.name)}" placeholder="Nouvelle étape"><button class="btn btn-soft">Ajouter</button></form>`;
   }
   const recurText = r => r.freq === 'monthly' ? 'chaque mois' : (r.days.length === 7 ? 'tous les jours' : r.days.map(d => DAYS[d - 1]).join(' ')) + (r.every === 2 ? ', une semaine sur deux' : '');
 
@@ -666,7 +683,8 @@
     const p = state.projects.find(x => x.id === id) || { name: '', cat: 'perso', current: 0, target: 100, unit: '%', step: 5 };
     openDlg(`<form data-form="project" data-key="${esc(id || '')}" class="stack" style="gap:16px">${head(id ? 'Modifier l’objectif' : 'Ajouter un objectif')}
       ${input('name', 'Nom de l’objectif', p.name, 'required maxlength="100"')}${catSelect(p.cat)}
-      <div class="cols c2">${input('current', 'Où j’en suis', p.current, 'type="number" step="any" min="0" required')}${input('target', 'Ce que je vise', p.target || '', 'type="number" step="any" min="0"')}${input('unit', 'Unité (%, €, livres…)', p.unit, 'maxlength="24"')}${input('step', 'Pas des boutons + et −', p.step, 'type="number" step="any" min="0.01" required')}</div>
+      <label class="opt"><input type="checkbox" class="check" name="bySteps" ${p.bySteps ? 'checked' : ''}><span>Suivre avec des étapes à cocher</span></label>
+      <fieldset class="cols c2" ${p.bySteps ? 'disabled hidden' : ''}>${input('current', 'Où j’en suis', p.current, 'type="number" step="any" min="0" required')}${input('target', 'Ce que je vise', p.target || '', 'type="number" step="any" min="0"')}${input('unit', 'Unité (%, €, livres…)', p.unit, 'maxlength="24"')}${input('step', 'Pas des boutons + et −', p.step, 'type="number" step="any" min="0.01" required')}</fieldset>
       ${id ? '' : '<p class="muted">Pour un objectif en heures par semaine (comme les 3 h d’anglais), modifie plutôt la catégorie dans l’onglet Objectifs.</p>'}${foot(id, 'projDel')}</form>`);
   }
   function habitEditor(id) {
@@ -709,25 +727,63 @@
     openDlg(`<form data-form="settings" class="stack" style="gap:16px">${head('Réglages et sauvegarde')}${input('name', 'Ton prénom', state.name, 'required maxlength="30"')}
       <div class="actions"><button class="btn">Enregistrer</button></div></form>
       <div class="stack" style="gap:10px"><h3>Sauvegarde</h3><p class="muted">Tout est enregistré automatiquement dans ce navigateur, sur cet appareil. Une fois par semaine, l’application te propose d’en garder une copie ailleurs.<br><b>${state.lastExport ? 'Dernière copie : ' + long(state.lastExport) : 'Aucune copie pour l’instant.'}</b></p>
-      <div class="actions" style="justify-content:flex-start"><button class="btn btn-soft" data-act="export">Exporter mes données</button><button class="btn btn-line" data-act="import">Importer un fichier</button><button class="btn btn-danger" data-act="reset">Tout remettre à zéro</button></div></div>`);
+      <div class="actions" style="justify-content:flex-start"><button class="btn btn-soft" data-act="export">Exporter mes données</button><button class="btn btn-line" data-act="import">Importer un fichier</button><button class="btn btn-danger" data-act="reset">Tout remettre à zéro</button></div></div>
+      <div class="stack" style="gap:10px"><h3>Rappels</h3><p class="muted">L’agenda de ton téléphone peut te prévenir avant tes séances.${state.calendar ? `<br><b>Rappels créés jusqu’au ${long(state.calendar.until)}</b>` : ''}</p>
+      <div class="actions" style="justify-content:flex-start"><button class="btn btn-soft" data-act="calDlg">Recevoir des rappels</button></div></div>`);
   }
   // Au téléphone : menu de partage (Fichiers, messagerie…). Ailleurs : téléchargement.
   async function exportData() {
     const text = JSON.stringify(Object.assign({}, state, { lastExport: today }), null, 1), name = `mon-planning-${today}`;
-    const saved = () => { state.lastExport = today; save(); closeDlg(); render(); toast('Copie de ton planning créée.'); };
+    // certains téléphones refusent de partager un .json
+    if (!await giveFile(text, name, [['json', 'application/json'], ['txt', 'text/plain']])) return;
+    state.lastExport = today; save(); closeDlg(); render(); toast('Copie de ton planning créée.');
+  }
+  // Renvoie false si la personne a refermé le menu de partage.
+  async function giveFile(text, name, formats) {
     if (navigator.canShare && window.matchMedia('(pointer: coarse)').matches) {
-      for (const [ext, type] of [['json', 'application/json'], ['txt', 'text/plain']]) { // certains téléphones refusent le .json
+      for (const [ext, type] of formats) {
         const files = [new File([text], `${name}.${ext}`, { type })];
         if (!navigator.canShare({ files })) continue;
-        try { await navigator.share({ files }); return saved(); }
-        catch (e) { if (e.name === 'AbortError') return; break; }
+        try { await navigator.share({ files }); return true; }
+        catch (e) { if (e.name === 'AbortError') return false; break; }
       }
     }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    a.download = name + '.json'; a.click();
+    const [ext, type] = formats[0], a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = `${name}.${ext}`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    saved();
+    return true;
+  }
+
+  // ---------- Rappels par l'agenda du téléphone ----------
+  function calendarDlg() {
+    const c = state.calendar || { level: 'important', alarm: 15 }, active = state.calendar && c.until >= today;
+    const opt = (v, t, cur) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`;
+    openDlg(`<form data-form="calendar" class="stack" style="gap:16px">${head('Recevoir des rappels')}
+      <p>L’application crée un fichier avec tes 4 prochaines semaines. Ajoute-le à l’agenda de ton téléphone : c’est lui qui te préviendra.</p>
+      <div class="stack" style="gap:12px"><label class="field"><span>Pour quelles séances</span><select name="level">${opt('fixe', 'Obligations fixes', c.level)}${opt('important', 'Fixes et importantes', c.level)}${opt('tout', 'Toutes', c.level)}</select></label>
+      <label class="field"><span>Me prévenir</span><select name="alarm">${opt(0, 'à l’heure pile', c.alarm)}${[10, 15, 30].map(n => opt(n, n + ' min avant', c.alarm)).join('')}${opt(60, '1 h avant', c.alarm)}</select></label></div>
+      ${active ? `<fieldset class="stack" style="gap:8px"><legend>Tu as déjà des rappels jusqu’au ${long(c.until)}</legend>
+        <label class="opt"><input type="radio" name="from" value="next" checked><span>Ajouter seulement la suite</span></label>
+        <label class="opt"><input type="radio" name="from" value="all"><span>Tout refaire, car mon planning a changé. Supprime d’abord les anciens rappels de ton agenda, sinon ils seront en double.</span></label></fieldset>` : ''}
+      <p class="muted">Si l’agenda te le propose, range ces séances dans un calendrier à part : ce sera plus simple de les remplacer. Un changement fait ici ensuite n’est pas reporté dans l’agenda. Google Agenda peut utiliser son propre délai de rappel.</p>
+      <p id="calCount" role="status"></p><div class="actions"><button type="button" class="btn btn-line" data-act="close">Annuler</button><button class="btn">Créer le fichier</button></div></form>`);
+    syncCalendar();
+  }
+  function calendarOpts(f) {
+    const from = f.from && f.from.value === 'next' ? C.addDays(state.calendar.until, 1) : today;
+    return { from, until: C.addDays(from, 27), level: f.level.value, alarm: +f.alarm.value, today, nowMin: nowMin(today) };
+  }
+  function syncCalendar() {
+    const f = $('[data-form=calendar]', dlg), o = calendarOpts(f), n = Cal.select(state, o).length;
+    $('#calCount').innerHTML = n ? `<b>${n} séance${n > 1 ? 's' : ''}</b>, du ${long(o.from)} au ${long(o.until)}.` : 'Aucune séance avec un horaire sur cette période.';
+    $('button.btn:not([type=button])', f).disabled = !n;
+  }
+  async function submitCalendar(f) {
+    const o = calendarOpts(f), file = Cal.build(state, o);
+    if (!file.count || !await giveFile(file.text, `mes-rappels-${o.from}`, [['ics', 'text/calendar']])) return;
+    state.calendar = { until: o.until, level: o.level, alarm: o.alarm };
+    save(); closeDlg(); render(); toast('Fichier créé. Ouvre-le pour l’ajouter à ton agenda.');
   }
   function importData() {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.txt,application/json,text/plain';
@@ -787,6 +843,9 @@
     },
     mealDel: e => commit(s => { s.meals[ui.date] = s.meals[ui.date].filter(m => m.id !== e.key); }, [], 'Repas supprimé.'),
     proj: e => commit(s => { const p = s.projects.find(x => x.id === e.key); p.current = Math.round(Math.max(0, p.current + p.step * +e.arg) * 100) / 100; }),
+    step: e => commit(s => { const x = s.projects.find(p => p.id === e.key).steps.find(x => x.id === e.arg); x.done = !x.done; }),
+    stepDel: e => commit(s => { const p = s.projects.find(p => p.id === e.key); p.steps = p.steps.filter(x => x.id !== e.arg); }, [], 'Étape supprimée.'),
+    calDlg: calendarDlg, calStop: () => commit(s => { delete s.calendar; }),
     projEdit: e => projEditor(e.key), habitEdit: e => habitEditor(e.key), catEdit: e => catEditor(e.key),
     projDel: e => { closeDlg(); commit(s => { s.projects = s.projects.filter(p => p.id !== e.key); }, [], 'Objectif supprimé.'); },
     habitDel: e => { closeDlg(); commit(s => { s.habits = s.habits.filter(h => h.id !== e.key); }, [], 'Suivi supprimé.'); },
@@ -808,7 +867,15 @@
       const m = { id: C.uid(), slot: f.slot.value, text: f.text.value.trim(), kcal: Math.max(0, +f.kcal.value || 0) };
       if (m.text) commit(s => { (s.meals[ui.date] || (s.meals[ui.date] = [])).push(m); });
     },
-    project: f => save1(f, 'projects', { name: f.elements.name.value.trim(), cat: f.cat.value, current: +f.current.value, target: +f.elements.target.value || 0, unit: f.unit.value.trim(), step: +f.step.value }),
+    step: f => {
+      const id = f.dataset.key, text = f.elements.text.value.trim();
+      if (!text) return;
+      commit(s => { const p = s.projects.find(x => x.id === id); (p.steps || (p.steps = [])).push({ id: C.uid(), text, done: false }); });
+      const next = $$('[data-form=step]').find(x => x.dataset.key === id); // pour enchaîner les étapes
+      if (next) next.elements.text.focus({ preventScroll: true });
+    },
+    calendar: submitCalendar,
+    project: f => save1(f, 'projects', { name: f.elements.name.value.trim(), cat: f.cat.value, current: +f.current.value, target: +f.elements.target.value || 0, unit: f.unit.value.trim(), step: +f.step.value || 1, bySteps: f.bySteps.checked }),
     habit: f => {
       const v = { name: f.elements.name.value.trim(), icon: f.icon.value.trim(), target: +f.elements.target.value, unit: f.unit.value.trim(), max: f.max.checked };
       if (f.step) v.step = +f.step.value;
@@ -840,6 +907,8 @@
   document.addEventListener('input', e => { if (e.target.form && e.target.form.dataset.form === 'activity') onEditorInput(e); });
   document.addEventListener('change', e => {
     if (e.target.name === 'k') syncSort();
+    if (e.target.name === 'bySteps') { const x = $('fieldset', e.target.form); x.disabled = x.hidden = e.target.checked; }
+    if (e.target.form && e.target.form.dataset.form === 'calendar') syncCalendar();
     if (e.target.dataset.change === 'goWeek') ACT.goWeek({ arg: e.target.value }); });
 
   // ---------- Glisser-déposer (souris, et appui long au doigt) ----------
@@ -948,11 +1017,24 @@
     if (ui.view === 'jour' && ui.date === today && !dlg.open && !askDlg.open && !drag && !typing) render();
   }
   setInterval(tick, 60000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); refreshApp(); } });
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   C.archiveReviews(state, today);
   save();
   render();
-  if (location.protocol !== 'file:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+
+  // ---------- Mises à jour ----------
+  // Une application installée peut rester ouverte des jours : on cherche une nouvelle version à chaque retour,
+  // et on ne recharge que si rien n'est en cours de saisie.
+  let registration = null, newVersion = false;
+  function refreshApp() {
+    if (!newVersion) { if (registration) registration.update().catch(() => {}); return; }
+    if (!dlg.open && !askDlg.open && !drag && !$$('#main input:not([type=checkbox])').some(i => i.value)) location.reload();
+  }
+  if (location.protocol !== 'file:' && 'serviceWorker' in navigator) {
+    const sw = navigator.serviceWorker;
+    if (sw.controller) sw.addEventListener('controllerchange', () => { newVersion = true; });
+    sw.register('sw.js').then(r => { registration = r; }).catch(e => console.warn(e));
+  }
 })();
