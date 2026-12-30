@@ -343,6 +343,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .year { grid-template-columns: minmax(0, 1fr); }
   .hero { grid-template-columns: auto minmax(0, 1fr); padding: 16px; gap: 16px; }
   .ring { width: 88px; height: 88px; }
+  .ring b { font-size: 1.125rem; }
   .next { grid-column: 1 / -1; }
   .card { padding: 16px; }
   .cell { min-height: 74px; padding: 3px; }
@@ -373,7 +374,9 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   /* toute la zone de texte d'une tâche ouvre la tâche */
   .todo > div { position: relative; }
   .todo .t::after { content: ""; position: absolute; inset: -9px 0; }
-  .todo .sub button { position: relative; z-index: 1; min-height: 36px; }
+  .todo .sub { align-items: center; }
+  .todo .sub button { position: relative; z-index: 1; min-height: 0; }
+  .todo .sub button::after { content: ""; position: absolute; inset: -12px -8px; }
   .wrow { padding-block: 4px; }
   .wrow button { min-height: 44px; }
   .check { position: relative; }

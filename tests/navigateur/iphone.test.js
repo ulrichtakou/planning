@@ -47,3 +47,18 @@ page('une heure n’est jamais coupée en fin de ligne', { width: 320, height: 5
   });
   assert.deepEqual(coupes, []);
 });
+
+page('tâche cochée : durée alignée et facile à toucher, pourcentage dans le cercle', iphone, async ({ p, assert, count, shot }) => {
+  const marge = () => p.evaluate(() => { // espace entre le texte et le bord intérieur du cercle
+    const r = document.createRange(); r.selectNodeContents(document.querySelector('.ring b'));
+    const c = document.querySelector('.ring .bg'), w = c.getBoundingClientRect().width / 100 * (100 - 11);
+    return (w - r.getBoundingClientRect().width) / 2;
+  });
+  await p.locator('.todo .check').first().click(); assert.ok(await marge() >= 6, 'marge ' + await marge());
+  const mid = s => p.locator('.todo.is-done ' + s).first().evaluate(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; });
+  assert.ok(Math.abs(await mid('.sub span') - await mid('.sub .link')) <= 2); await shot('tache-cochee', false);
+  const l = p.locator('.todo.is-done .sub .link'); await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox();
+  await p.mouse.click(r.x + r.width / 2, r.y + r.height + 8); assert.equal(await count('#ask[open]'), 1); await p.click('#ask button:has-text("Annuler")');
+  while (await count('.todo:not(.is-done) .check')) await p.locator('.todo:not(.is-done) .check').first().click();
+  assert.equal(await p.textContent('.ring b'), '100 %'); assert.ok(await marge() >= 4, 'marge à 100 % : ' + await marge());
+});
