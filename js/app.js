@@ -1,7 +1,7 @@
 /* Interface. Toutes les vues lisent le même `state` et passent par commit() pour le modifier. */
 (function () {
   'use strict';
-  const C = window.Core;
+  const C = window.Core, P = window.Planner;
   const KEY = 'planning_v1';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -50,6 +50,12 @@
     for (const k of ['postponed', 'dropped', 'habits', 'projects']) if (!Array.isArray(s[k])) s[k] = k === 'habits' || k === 'projects' ? base[k] : [];
     for (const k of ['logs', 'meals']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
     for (const a of s.activities) if (!a.overrides) a.overrides = {};
+    if (!(s.version >= 2)) { // repère les séances proposées par l'application et jamais modifiées
+      const id = a => [a.title, a.cat, a.start, a.dur, [...a.recur.days].sort()].join('|');
+      const auto = new Set(base.activities.filter(a => a.auto).map(id));
+      for (const a of s.activities) a.auto = !!a.recur && a.recur.freq === 'weekly' && auto.has(id(a));
+      s.version = 2;
+    }
     return s;
   }
   function save() {
@@ -143,7 +149,7 @@
     const R = 50, L = 2 * Math.PI * R;
     const hello = d === today ? `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${state.name ? ' ' + state.name : ''}, on est ${long(d)}` : long(d);
 
-    return navBar(hello) + (d === today ? nameNotice() + fixedNotice() + leftovers() : '') +
+    return navBar(hello) + (d === today ? nameNotice() + fixedNotice() + backupNotice() + leftovers() : '') +
     `<section class="hero" aria-label="Progression du jour">
       <div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>
       <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}</div>
@@ -195,18 +201,23 @@
     if (state.fixedChecked) return '';
     const l = state.activities.filter(a => a.toCheck && a.recur);
     if (!l.length) return '';
-    return `<section class="notice"><h2>Vérifie d’abord tes horaires fixes</h2><p>Tes vrais horaires de cours et de travail n’étaient pas indiqués. Ceux-ci sont provisoires :</p>
-      <ul>${l.map(a => `<li><span class="grow"><b>${esc(a.title)}</b>, ${a.recur.freq === 'weekly' ? a.recur.days.map(x => DAYS[x - 1]).join(' ') : 'chaque mois'}, ${times(a)}</span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}">Modifier</button></li>`).join('')}</ul>
-      <button class="btn btn-sm" data-act="fixedOk">Mes horaires sont bons</button></section>`;
+    return `<section class="notice"><h2>Entre tes vrais horaires</h2><p>Donne tes heures de cours, de travail et d’examen : ta semaine s’organisera autour. Pour l’instant, ces horaires sont provisoires :</p>
+      <ul>${l.map(a => `<li><span class="grow"><b>${esc(a.title)}</b>, ${a.recur.freq === 'weekly' ? a.recur.days.map(x => DAYS[x - 1]).join(' ') : 'chaque mois'}, ${times(a)}</span></li>`).join('')}</ul>
+      <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="fixedDlg">Entrer mes horaires</button><button class="btn btn-line" data-act="fixedOk">Ils sont déjà bons</button></div></section>`;
+  }
+  function backupNotice() {
+    const last = state.lastExport || state.firstDate;
+    if (C.diffDays(last, today) < 7 || (state.backupSnooze && state.backupSnooze > today)) return '';
+    return `<section class="notice"><h2>Garde une copie de ton planning</h2><p>${state.lastExport ? `Ta dernière copie date du ${long(state.lastExport)}.` : 'Tes données ne sont que sur cet appareil.'} Envoie-toi le fichier ou range-le dans tes documents : tu pourras tout retrouver en cas de problème.</p>
+      <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn" data-act="export">Garder une copie</button><button class="btn btn-line" data-act="backupLater">Me le rappeler demain</button></div></section>`;
   }
   function pending() {
     const from = [C.addDays(today, -7), state.firstDate].sort()[1];
     return from >= today ? [] : occs(from, C.addDays(today, -1)).filter(o => o.track && !o.done);
   }
   function leftovers() {
-    const l = pending();
-    if (!l.length) return '';
-    return `<details class="notice"><summary><b>${l.length === 1 ? '1 tâche des jours passés attend' : l.length + ' tâches des jours passés attendent'} ta décision</b></summary><ul>${l.map(triage).join('')}</ul></details>`;
+    const n = pending().length;
+    return n ? `<section class="notice slim"><p><b>${n === 1 ? '1 tâche des jours passés n’est pas cochée' : n + ' tâches des jours passés ne sont pas cochées'}</b></p><button class="btn btn-sm" data-act="sort">Faire le tri</button></section>` : '';
   }
   function triage(o) {
     const k = esc(o.key);
@@ -218,10 +229,10 @@
 
   function habitCard(h, d) {
     const v = C.habitValue(state, h, d), met = C.habitMet(h, v), id = esc(h.id);
-    const text = `${nf(v)} <small>/ ${h.max ? 'max. ' : ''}${nf(h.target)} ${esc(h.unit)}</small>`;
+    const text = h.max ? `${nf(v)} <small>${esc(h.unit)}</small>` : `${nf(v)} <small>/ ${nf(h.target)} ${esc(h.unit)}</small>`;
     return `<div class="habit"><div class="row"><b>${esc(h.icon)} ${esc(h.name)}</b>${h.source ? '' : `<span class="pm"><button data-act="habit" data-key="${id}" data-arg="-1" aria-label="Retirer ${nf(h.step)} ${esc(h.unit)}">−</button><button data-act="habit" data-key="${id}" data-arg="1" aria-label="Ajouter ${nf(h.step)} ${esc(h.unit)}">+</button></span>`}</div>
       ${h.source ? `<div class="val">${text}</div>` : `<button class="val" data-act="habitSet" data-key="${id}" title="Saisir la valeur">${text}</button>`}
-      ${meter(h.target ? v / h.target * 100 : 0)}<span class="muted">${h.source === 'meals' ? 'calculé avec tes repas' : h.source ? 'calculé avec tes séances validées' : met ? 'objectif atteint ✓' : '&nbsp;'}</span></div>`;
+      ${h.max ? `<span class="muted">repère : ${nf(h.target)} ${esc(h.unit)}</span><br>` : meter(h.target ? v / h.target * 100 : 0)}<span class="muted">${h.source === 'meals' ? 'calculé avec tes repas' : h.source ? 'calculé avec tes séances validées' : met ? 'objectif atteint ✓' : '&nbsp;'}</span></div>`;
   }
   function mealsCard(d) {
     const l = state.meals[d] || [];
@@ -238,11 +249,23 @@
     if (ui.weekTab === 'bilan') return head + viewReview(w, e);
     const list = occs(w, e), days = C.range(w, e), [h0, h1] = bounds(list), ppm = .8;
     const by = d => list.filter(o => o.date === d);
+    if (phone.matches) return head + weekList(days, by);
     return head + `<section class="card"><div class="scroll-x" data-keep="week"><div class="week">
       <div class="week-row"><span></span>${days.map((d, i) => `<button class="wh ${d === today ? 'today' : ''}" data-act="goDay" data-arg="${d}" aria-label="Ouvrir ${long(d)}">${DAYS[i]}<b>${+d.slice(8)}</b></button>`).join('')}</div>
       <div class="week-row"><span class="side">Sans horaire</span>${days.map(d => `<div class="untimed" data-drop="${d}" data-untimed>${by(d).filter(o => !o.start).map(o => block(o, '')).join('')}</div>`).join('')}</div>
       <div class="week-row">${hoursCol(h0, h1, ppm)}${days.map(d => column(d, by(d), h0, h1, ppm, true)).join('')}</div>
       </div></div>${legend()}</section>`;
+  }
+
+  // Sur téléphone : une liste jour par jour. Les jours passés sont repliés.
+  function weekList(days, by) {
+    return `<div class="stack" style="gap:10px">${days.map(d => {
+      const all = by(d), l = all.filter(o => o.track), done = l.filter(o => o.done).length;
+      const min = l.reduce((n, o) => n + o.dur, 0);
+      return `<details class="card wday ${d === today ? 'today' : ''}" data-open="${d}" data-drop="${d}" ${d >= today ? 'open' : ''}><summary><b>${dfmt(d, { weekday: 'long', day: 'numeric' })}</b><span class="muted">${l.length ? `${done} faite${done > 1 ? 's' : ''} sur ${l.length}, ${C.fmtDur(min)}` : 'journée libre'}</span></summary>
+        ${l.map(o => `<div class="wrow ${cls(o)}" style="--c:${color(cat(o.cat).color)}" data-drag="${esc(o.key)}"><input type="checkbox" class="check" data-act="toggle" data-key="${esc(o.key)}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}"><button data-act="open" data-key="${esc(o.key)}"><span class="t">${o.milestone ? '★ ' : ''}${esc(cat(o.cat).icon)} ${esc(o.title)}</span><br><time>${times(o)}</time></button></div>`).join('')}
+        <div class="wfoot"><button class="link" data-act="new" data-date="${d}">+ Ajouter</button><button class="link" data-act="goDay" data-arg="${d}">Voir la journée</button></div></details>`;
+    }).join('')}</div>${legend()}<p class="muted" style="margin-top:8px">Appuie longuement sur une activité pour la glisser vers un autre jour. Les repas et le temps libre sont dans l’onglet Journée.</p>`;
   }
 
   function viewReview(w, e) {
@@ -258,7 +281,7 @@
       <div class="stats">${[[C.fmtDur(r.planned), 'prévues'], [C.fmtDur(r.done), 'effectuées'], [r.rate + ' %', 'taux de réalisation'], [r.tasksDone, 'tâches terminées'], [r.tasksLeft, 'tâches non terminées'], [r.tasksPostponed, 'tâches reportées']].map(([v, t]) => `<div class="stat"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
       <div class="two"><section class="card"><h2>En résumé</h2><ul class="summary">${(future ? ['Le résumé apparaîtra quand la semaine aura commencé.'] : C.summary(r, finished)).map(s => `<li>${esc(s)}</li>`).join('')}</ul></section>${history(w)}</div>
       <section class="card"><h2>Objectifs et résultats</h2>${rows.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Activité</th><th class="opt-col">Prévu</th><th>Objectif</th><th>Réalisé</th><th>Progression</th><th class="opt-col">Séances</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(x.icon)} <b>${esc(x.name)}</b>${future ? '' : `<br><span class="muted">${level(x)}</span>`}</td><td class="n opt-col">${C.fmtDur(x.planned)}</td><td class="n">${C.fmtDur(x.target)}</td><td class="n">${C.fmtDur(x.real)}${x.done > x.real ? `<br><span class="muted">+ ${C.fmtDur(x.done - x.real)} hors objectif</span>` : ''}</td><td><div class="pct">${meter(x.pct)}<span class="num">${x.pct} %</span></div></td><td class="n opt-col">${x.sessionsDone} / ${x.sessions}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune séance prévue cette semaine.</p>'}</section>
-      <section class="card"><div class="card-head"><h2>Séances non effectuées</h2>${undone.length ? `<button class="btn btn-soft btn-sm" data-act="postponeAll" data-arg="${w}">Choisir lesquelles reporter</button>` : ''}</div>
+      <section class="card"><div class="card-head"><h2>Séances non effectuées</h2>${undone.length ? `<button class="btn btn-soft btn-sm" data-act="sort" data-arg="${w}">En traiter plusieurs</button>` : ''}</div>
       ${undone.length ? `<ul class="missed">${undone.map(triage).join('')}</ul>` : `<p class="muted">${future ? 'Rien à afficher pour l’instant.' : 'Aucune séance en attente de décision.'}</p>`}
       ${other.length ? `<h3 style="margin-top:16px">Déjà traitées</h3><ul class="missed">${other.map(m => `<li><span>${esc(m.icon)} ${esc(m.title)} <span class="muted">${short(m.date)}, ${C.fmtDur(m.minutes)}</span></span><span class="tag">${m.status}${m.to ? ' au ' + short(m.to) : ''}</span></li>`).join('')}</ul>` : ''}</section></div>`;
   }
@@ -298,7 +321,7 @@
       <section class="card"><h2>Mes suivis du mois</h2><ul class="plain">${state.habits.map(x => {
         const s = upTo < a ? { filled: 0 } : C.habitStats(state, x, a, upTo);
         const txt = !s.filled ? 'Rien noté' : x.max || x.source === 'meals' ? `${nf(Math.round(s.avg))} ${esc(x.unit)} par jour en moyenne` : `${nf(s.total)} ${esc(x.unit)} au total`;
-        return `<li><span class="grow"><b>${esc(x.icon)} ${esc(x.name)}</b><br><span class="muted">${txt}</span></span>${s.filled ? `<span class="muted">objectif tenu ${s.met} j sur ${s.filled} noté${s.filled > 1 ? 's' : ''}</span>` : ''}</li>`;
+        return `<li><span class="grow"><b>${esc(x.icon)} ${esc(x.name)}</b><br><span class="muted">${txt}</span></span>${s.filled && x.max ? `<span class="muted">${s.filled} jour${s.filled > 1 ? 's' : ''} noté${s.filled > 1 ? 's' : ''}</span>` : s.filled ? `<span class="muted">objectif tenu ${s.met} j sur ${s.filled} noté${s.filled > 1 ? 's' : ''}</span>` : ''}</li>`;
       }).join('')}</ul></section>
       <section class="card"><h2>Ce que j’ai mangé</h2>${meals.length ? `<ul class="plain scroll-y">${meals.map(d => `<li><span class="grow"><b>${short(d)}</b><br>${state.meals[d].map(m => esc(m.text)).join(', ')}</span><span class="muted num">${nf(state.meals[d].reduce((n, m) => n + (+m.kcal || 0), 0))} kcal</span></li>`).join('')}</ul>` : '<p class="muted">Les repas notés dans l’onglet Journée apparaîtront ici.</p>'}</section></div></div></div>`;
   }
@@ -340,8 +363,8 @@
         const pct = p.target ? Math.round(p.current / p.target * 100) : 0, k = esc(p.id);
         return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(cat(p.cat).color)}">${esc(cat(p.cat).icon)}</span><span class="grow">${esc(p.name)}<br><span class="muted">${p.target ? `${nf(p.current)} sur ${nf(p.target)} ${esc(p.unit)}` : `${nf(p.current)} ${esc(p.unit)}, montant visé à définir`}</span></span><span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span><button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${p.target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
       }).join('') : '<p class="muted">Aucun projet pour l’instant.</p>'}</section>
-      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li><span class="grow"><b>${esc(h.icon)} ${esc(h.name)}</b><br><span class="muted">${h.max ? 'maximum' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
-      <section class="card"><h2>Mes activités récurrentes</h2><ul class="plain">${series.map(a => `<li><span class="grow"><b>${esc(cat(a.cat).icon)} ${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
+      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li><span class="grow"><b>${esc(h.icon)} ${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
+      <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2><button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button></div><ul class="plain">${series.map(a => `<li><span class="grow"><b>${esc(cat(a.cat).icon)} ${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
       <section class="card"><div class="card-head"><h2>Mes catégories et heures par semaine</h2><button class="btn btn-soft btn-sm" data-act="catEdit">+ Ajouter</button></div>${state.categories.map(c => {
         const x = hw[c.id] || { done: 0, doneGoal: 0 }, pct = c.goal ? Math.round(x.doneGoal / c.goal * 100) : 0;
         return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(c.color)}">${esc(c.icon)}</span><span class="grow">${esc(c.name)}<br><span class="muted">${c.goal ? `${C.fmtDur(x.doneGoal)} sur ${C.fmtDur(c.goal)} cette semaine` : x.done ? `${C.fmtDur(x.done)} cette semaine` : 'pas d’objectif chiffré'}</span></span><button class="btn btn-line btn-sm" data-act="catEdit" data-key="${esc(c.id)}" aria-label="Modifier ${esc(c.name)}">Modifier</button></div>${c.goal ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
@@ -354,19 +377,21 @@
     const f = document.activeElement, main = $('#main');
     const focus = f && main.contains(f) && f.dataset.act ? [f.dataset.act, f.dataset.key, f.dataset.arg] : null;
     const keep = $$('[data-keep]', main).map(e => [e.dataset.keep, e.scrollLeft]);
-    const open = !!$('details[open]', main);
+    const open = $$('details[data-open]', main).map(e => [e.dataset.open, e.open]);
     $('#brandPre').textContent = state.name ? 'Le planning de' : 'Mon';
     $('#brandName').textContent = state.name || 'Planning';
     document.title = state.name ? 'Le planning de ' + state.name : 'Mon planning';
     $('#tabs').innerHTML = Object.entries(VIEWS).map(([k, t]) => `<button data-act="view" data-arg="${k}" ${ui.view === k ? 'aria-current="page"' : ''}>${t}</button>`).join('');
     main.innerHTML = { jour: viewDay, semaine: viewWeek, mois: viewMonth, annee: viewYear, objectifs: viewGoals }[ui.view]();
     for (const [k, x] of keep) { const e = $(`[data-keep="${k}"]`, main); if (e) e.scrollLeft = x; }
-    if (open && $('details', main)) $('details', main).open = true;
+    for (const [k, x] of open) { const e = $(`details[data-open="${k}"]`, main); if (e) e.open = x; }
     if (focus) {
       const e = $$(`[data-act="${focus[0]}"]`, main).find(x => x.dataset.key === focus[1] && x.dataset.arg === focus[2]);
       if (e) e.focus({ preventScroll: true });
     }
   }
+  const phone = window.matchMedia('(max-width: 700px)');
+  phone.addEventListener('change', () => { if (!drag) render(); });
   function go(view, date) {
     ui.view = view; if (date) ui.date = date;
     render(); window.scrollTo(0, 0);
@@ -507,7 +532,8 @@
     const dates = [...(scope === 'future' || changes.recur ? since([occ.date, changes.date || occ.date].sort()[0]) : []), occ.date, changes.date];
     commit(s => {
       if (late) C.postpone(s, occ.key, changes.date, 'start' in changes ? changes.start : occ.start);
-      C.updateOcc(s, occ.key, changes, scope);
+      const a = C.getAct(s, C.updateOcc(s, occ.key, changes, scope));
+      if (a && scope === 'future') a.auto = false; // modifiée à la main : ne sera plus réorganisée
     }, dates, msg);
   }
   async function deleteActivity() {
@@ -549,12 +575,87 @@
     if (to > occ.date && occ.date <= today) commit(s => C.postpone(s, occ.key, to, start), [occ.date, to], `Reporté au ${short(to)}${start ? ' à ' + hm(start) : ', sans horaire'}.`);
     else applyChange(occ, { date: to, start }, 'one', `Déplacé au ${short(to)}.`);
   }
-  // Fin de semaine : elle coche ce qu'elle veut reporter, rien n'est présélectionné.
-  function postponeAllDlg(w) {
-    const l = occs(w, C.addDays(w, 6)).filter(o => o.track && !o.done && o.date <= today);
-    openDlg(`<form data-form="postponeAll" class="stack" style="gap:14px">${head('Reporter à la semaine suivante')}<p>Coche les séances que tu veux garder. Les autres ne bougent pas.</p>
-      ${l.map(o => `<label class="opt"><input type="checkbox" class="check" name="k" value="${esc(o.key)}"><span><b>${esc(o.title)}</b><br><span class="muted">${short(o.date)}, ${C.fmtDur(o.dur)}</span></span></label>`).join('')}
-      <div class="actions"><button type="button" class="btn btn-line" data-act="close">Annuler</button><button class="btn">Reporter la sélection</button></div></form>`);
+  // Tri groupé des tâches en retard. Rien n'est présélectionné ni reporté sans son accord.
+  function sortDlg(w) {
+    const l = w ? occs(w, C.addDays(w, 6)).filter(o => o.track && !o.done && o.date <= today && (o.date < today || C.dow(today) === 7)) : pending();
+    if (!l.length) return;
+    const byDay = [...new Set(l.map(o => o.date))];
+    openDlg(`<form data-form="sort" class="stack" style="gap:14px">${head('Faire le tri')}
+      <div class="card-head" style="margin:0"><p>Coche les tâches concernées, puis choisis quoi en faire. Les autres ne bougent pas.</p><button type="button" class="btn btn-soft btn-sm" data-act="selectAll">Tout cocher</button></div>
+      ${byDay.map(d => `<fieldset><legend>${long(d)}</legend>${l.filter(o => o.date === d).map(o => `<label class="opt" style="padding:7px 0"><input type="checkbox" class="check" name="k" value="${esc(o.key)}"><span><b>${esc(cat(o.cat).icon)} ${esc(o.title)}</b> <span class="muted">${C.fmtDur(o.dur)}</span></span></label>`).join('')}</fieldset>`).join('')}
+      <div class="actions sticky"><button type="button" class="btn btn-danger" data-act="sortDrop">Supprimer</button><button class="btn btn-soft" value="later">Reporter</button><button class="btn" value="done">Je les ai faites</button></div></form>`);
+    syncSort();
+  }
+  function syncSort() {
+    const f = $('[data-form=sort]', dlg); if (!f) return;
+    const b = $$('[name=k]', f), n = b.filter(x => x.checked).length;
+    $$('.actions .btn', f).forEach(x => { x.disabled = !n; });
+    $('[data-act=selectAll]', f).textContent = n === b.length ? 'Tout décocher' : 'Tout cocher';
+  }
+  async function submitSort(f, action) {
+    const l = $$('[name=k]:checked', f).map(x => C.getOcc(state, x.value)).filter(Boolean);
+    if (!l.length) return;
+    const keys = l.map(o => o.key), n = l.length, many = n > 1;
+    const dates = [...l.map(o => o.date), today];
+    if (action === 'done') { closeDlg(); return commit(s => keys.forEach(k => C.setDone(s, k, true)), dates, many ? `${n} tâches validées.` : '1 tâche validée.'); }
+    if (action === 'drop') { closeDlg(); return commit(s => keys.forEach(k => C.drop(s, k)), dates, many ? `${n} tâches supprimées.` : '1 tâche supprimée.'); }
+    const next = C.addDays(C.weekStart(today), 7);
+    const r = await ask(many ? `Reporter ${n} tâches` : 'Reporter 1 tâche', 'Un créneau libre est cherché pour chaque tâche.', [['spread', 'Répartir sur les 7 prochains jours'], ['next', `Répartir sur la semaine du ${dfmt(next, { day: 'numeric', month: 'long' })}`], ['date', 'Tout mettre à la date choisie', 'btn-main']],
+      `<label class="field"><span>Choisir une date</span><input type="date" name="date" value="${C.addDays(today, 1)}" min="${today}" required></label>`);
+    if (!r) return;
+    const to = r.data.date;
+    if (r.v === 'date' && !C.isDate(to)) return;
+    closeDlg();
+    commit(s => {
+      if (r.v === 'date') keys.forEach((k, i) => C.postpone(s, k, to, C.freeSlot(s, to, l[i].dur, l[i].start, k, nowMin(to))));
+      else C.spread(s, keys, r.v === 'next' ? next : C.addDays(today, 1), 0);
+    }, dates, many ? `${n} tâches reportées.` : '1 tâche reportée.');
+  }
+
+  // ---------- Mes horaires fixes ----------
+  let proposal = null;
+  function fixedRow(r) {
+    return `<div class="frow" data-id="${esc(r.id || '')}"><div class="cols c2"><label class="field"><span>Nom</span><input name="title" maxlength="80" value="${esc(r.title)}" placeholder="Ex. Travail" autocomplete="off"></label>
+      <label class="field"><span>Catégorie</span><select name="cat">${state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === r.cat ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label></div>
+      <fieldset><legend>Jours</legend><div class="pills days">${DAYS.map((d, i) => `<label><input type="checkbox" name="d" value="${i + 1}" ${r.days.includes(i + 1) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div></fieldset>
+      <div class="ftime"><label class="field"><span>De</span><input type="time" name="start" value="${r.start}"></label><label class="field"><span>À</span><input type="time" name="end" value="${endOf(r)}"></label><button type="button" class="btn btn-danger btn-sm" data-act="fixedDel">Retirer</button></div></div>`;
+  }
+  function fixedDlg(rows) {
+    rows = rows || P.fixedRows(state, today).map(P.asRow);
+    openDlg(`<form data-form="fixed" class="stack" style="gap:16px" novalidate>${head('Mes horaires fixes')}
+      <p>Indique ce que tu ne peux pas déplacer : cours, travail, examen. S’il y a une pause au milieu, fais deux lignes. Range l’examen d’anglais dans la catégorie Anglais : les 3 h de travail seront placées avant.</p>
+      <div id="rows" class="stack" style="gap:12px">${rows.map(fixedRow).join('')}</div>
+      <div><button type="button" class="btn btn-soft btn-sm" data-act="fixedAdd">+ Ajouter un horaire</button></div>
+      <p class="err" role="alert" hidden></p>
+      <div class="actions"><button type="button" class="btn btn-line" data-act="close">Annuler</button><button class="btn">Voir ma semaine</button></div></form>`);
+  }
+  function submitFixed(f) {
+    const p = $('.err', f), fail = (t, el) => { p.textContent = t; p.hidden = false; if (el) el.focus(); };
+    const rows = [];
+    for (const e of $$('.frow', f)) {
+      const v = n => $(`[name=${n}]`, e), title = v('title').value.trim(), days = $$('[name=d]:checked', e).map(x => +x.value), a = v('start').value, b = v('end').value;
+      if (!title) return fail('Donne un nom à chaque horaire.', v('title'));
+      if (!days.length) return fail(`Choisis au moins un jour pour « ${title} ».`, v('d'));
+      if (!a || !b || C.toMin(b) <= C.toMin(a)) return fail(`Vérifie les heures de « ${title} » : la fin doit être après le début.`, v('end'));
+      const r = { title, cat: v('cat').value, days, start: a, dur: C.toMin(b) - C.toMin(a) };
+      const old = e.dataset.id && C.getAct(state, e.dataset.id);
+      if (old) { r.id = old.id; r.track = old.track; }
+      rows.push(r);
+    }
+    const x = P.clash(rows);
+    if (x) return fail(`« ${x[0].title} » et « ${x[1].title} » se chevauchent. Corrige l’un des deux.`);
+    proposal = { rows, res: P.propose(state, rows, today) };
+    const all = [...rows.map(r => Object.assign({ priority: 'fixe' }, r)), ...proposal.res.items.filter(i => i.track)];
+    openDlg(`${head('Voici ta semaine')}
+      ${proposal.res.unplaced.length ? `<p class="notice" style="margin:0"><b>Pas assez de place pour :</b> ${proposal.res.unplaced.map(u => `${esc(u.title)} (${C.fmtDur(u.dur)})`).join(', ')}. Ta semaine est déjà bien remplie, tu pourras les ajouter à la main.</p>` : ''}
+      <ul class="plain">${DAYS.map((d, i) => { const l = all.filter(r => r.days.includes(i + 1)).sort((a, b) => a.start.localeCompare(b.start)); return `<li style="align-items:flex-start"><b style="width:44px">${d}</b><span class="grow">${l.length ? l.map(r => `<span class="num">${hm(r.start)}</span> ${r.priority === 'fixe' ? `<b>${esc(r.title)}</b>` : esc(r.title)}${r.priority === 'facultatif' ? ' <span class="muted">facultatif</span>' : ''}`).join('<br>') : 'Journée libre'}</span></li>`; }).join('')}</ul>
+      <p class="muted">Remplace les séances proposées par l’application. Tes propres activités récurrentes, le passé et tout ce que tu as validé restent en place. Tu pourras encore tout modifier.</p>
+      <div class="actions"><button class="btn btn-line" data-act="fixedBack">Changer mes horaires</button><button class="btn" data-act="fixedApply">Utiliser ce planning</button></div>`);
+  }
+  function applyPlan() {
+    if (!proposal) return;
+    const { rows, res } = proposal, n = new Date(); proposal = null; closeDlg();
+    commit(s => P.apply(s, rows, res, today, n.getHours() * 60 + n.getMinutes()), [today], 'Ta semaine est organisée.');
   }
 
   // ---------- Petits éditeurs ----------
@@ -572,7 +673,7 @@
     const h = state.habits.find(x => x.id === id) || { name: '', icon: '⭐', unit: '', target: 1, step: 1 };
     openDlg(`<form data-form="habit" data-key="${esc(id || '')}" class="stack" style="gap:16px">${head(id ? 'Modifier le suivi' : 'Ajouter un suivi quotidien')}
       <div class="cols c2">${input('name', 'Nom', h.name, 'required maxlength="40"')}${input('icon', 'Emoji', h.icon, 'maxlength="8"')}${input('target', 'Objectif par jour', h.target, 'type="number" step="any" min="0.01" required')}${input('unit', 'Unité', h.unit, 'maxlength="16"')}${h.source ? '' : input('step', 'Pas des boutons + et −', h.step, 'type="number" step="any" min="0.01" required')}</div>
-      <label class="opt"><input type="checkbox" class="check" name="max" ${h.max ? 'checked' : ''}><span>C’est un maximum à ne pas dépasser</span></label>${foot(id, 'habitDel')}</form>`);
+      <label class="opt"><input type="checkbox" class="check" name="max" ${h.max ? 'checked' : ''}><span>C’est un maximum (affiché comme simple repère)</span></label>${h.source === 'meals' ? '<p class="muted">Les besoins varient beaucoup d’une personne à l’autre. Fais valider ce repère par un professionnel de santé.</p>' : ''}${foot(id, 'habitDel')}</form>`);
   }
   function catEditor(id) {
     const c = state.categories.find(x => x.id === id) || { name: '', icon: '⭐', color: '#1FB5BF', goal: 0 };
@@ -607,17 +708,29 @@
   function settings() {
     openDlg(`<form data-form="settings" class="stack" style="gap:16px">${head('Réglages et sauvegarde')}${input('name', 'Ton prénom', state.name, 'required maxlength="30"')}
       <div class="actions"><button class="btn">Enregistrer</button></div></form>
-      <div class="stack" style="gap:10px"><h3>Sauvegarde</h3><p class="muted">Tout est enregistré automatiquement dans ce navigateur, sur cet appareil. Exporte un fichier de temps en temps, ou pour passer sur un autre appareil.</p>
+      <div class="stack" style="gap:10px"><h3>Sauvegarde</h3><p class="muted">Tout est enregistré automatiquement dans ce navigateur, sur cet appareil. Une fois par semaine, l’application te propose d’en garder une copie ailleurs.<br><b>${state.lastExport ? 'Dernière copie : ' + long(state.lastExport) : 'Aucune copie pour l’instant.'}</b></p>
       <div class="actions" style="justify-content:flex-start"><button class="btn btn-soft" data-act="export">Exporter mes données</button><button class="btn btn-line" data-act="import">Importer un fichier</button><button class="btn btn-danger" data-act="reset">Tout remettre à zéro</button></div></div>`);
   }
-  function exportData() {
+  // Au téléphone : menu de partage (Fichiers, messagerie…). Ailleurs : téléchargement.
+  async function exportData() {
+    const text = JSON.stringify(Object.assign({}, state, { lastExport: today }), null, 1), name = `mon-planning-${today}`;
+    const saved = () => { state.lastExport = today; save(); closeDlg(); render(); toast('Copie de ton planning créée.'); };
+    if (navigator.canShare && window.matchMedia('(pointer: coarse)').matches) {
+      for (const [ext, type] of [['json', 'application/json'], ['txt', 'text/plain']]) { // certains téléphones refusent le .json
+        const files = [new File([text], `${name}.${ext}`, { type })];
+        if (!navigator.canShare({ files })) continue;
+        try { await navigator.share({ files }); return saved(); }
+        catch (e) { if (e.name === 'AbortError') return; break; }
+      }
+    }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 1)], { type: 'application/json' }));
-    a.download = `mon-planning-${today}.json`; a.click();
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name + '.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    saved();
   }
   function importData() {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json';
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,.txt,application/json,text/plain';
     i.onchange = async () => {
       let s; try { s = JSON.parse(await i.files[0].text()); } catch (e) { s = null; }
       if (!valid(s)) return ask('Fichier non reconnu', 'Ce fichier n’est pas une sauvegarde du planning. Rien n’a été modifié.', []);
@@ -660,7 +773,11 @@
       if (n !== null) { closeDlg(); commit(s => C.setDone(s, e.key, true, n), [o.date]); }
     },
     postpone: e => postponeDlg(e.key),
-    postponeAll: e => postponeAllDlg(e.arg),
+    sort: e => sortDlg(e.arg), selectAll: () => { const b = $$('[name=k]', dlg), on = b.some(x => !x.checked); b.forEach(x => { x.checked = on; }); syncSort(); },
+    sortDrop: () => submitSort($('form', dlg), 'drop'),
+    fixedDlg: () => fixedDlg(), fixedAdd: () => { $('#rows', dlg).insertAdjacentHTML('beforeend', fixedRow({ title: '', cat: 'travail', days: [], start: '09:00', dur: 180 })); $('#rows > :last-child [name=title]', dlg).focus(); },
+    fixedDel: (e, el) => el.closest('.frow').remove(), fixedApply: applyPlan, fixedBack: () => fixedDlg(proposal.rows),
+    backupLater: () => { state.backupSnooze = C.addDays(today, 1); save(); render(); },
     drop: e => { const o = C.getOcc(state, e.key); if (o) commit(s => C.drop(s, e.key), [o.date], 'Tâche supprimée.'); },
     fixedOk: () => commit(s => { s.fixedChecked = true; }),
     habit: e => { const h = state.habits.find(x => x.id === e.key); commit(s => setLog(s, h.id, C.habitValue(s, h, ui.date) + h.step * +e.arg)); },
@@ -686,18 +803,7 @@
 
   const FORM = {
     activity: submitActivity,
-    postponeAll: f => {
-      const keys = $$('[name=k]:checked', f).map(x => x.value); closeDlg();
-      if (!keys.length) return;
-      const l = keys.map(k => C.getOcc(state, k)).filter(Boolean);
-      const base = C.addDays(C.weekStart(l[0].date), 7);
-      const dates = [];
-      commit(s => l.forEach(o => {
-        let to = C.addDays(base, C.dow(o.date) - 1); if (to < today) to = today;
-        dates.push(o.date, to);
-        C.postpone(s, o.key, to, C.freeSlot(s, to, o.dur, o.start, o.key, nowMin(to)));
-      }), dates, l.length === 1 ? '1 séance reportée.' : `${l.length} séances reportées.`);
-    },
+    sort: (f, by) => submitSort(f, by && by.value), fixed: submitFixed,
     meal: f => {
       const m = { id: C.uid(), slot: f.slot.value, text: f.text.value.trim(), kcal: Math.max(0, +f.kcal.value || 0) };
       if (m.text) commit(s => { (s.meals[ui.date] || (s.meals[ui.date] = [])).push(m); });
@@ -723,16 +829,18 @@
     if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
     if (e.target === dlg) { if (downOn === dlg) closeDlg(); return; }
     const el = e.target.closest('[data-act]');
-    if (el) { if (ACT[el.dataset.act]) ACT[el.dataset.act](Object.assign({}, el.dataset)); return; }
+    if (el) { if (ACT[el.dataset.act]) ACT[el.dataset.act](Object.assign({}, el.dataset), el); return; }
     const col = e.target.closest('.col'); // clic sur un créneau vide : nouvelle activité à cette heure
     if (col) {
       const m = Math.floor(((e.clientY - col.getBoundingClientRect().top) / +col.dataset.ppm + +col.dataset.h0 * 60) / 30) * 30;
       editor(null, { date: col.dataset.drop, start: C.toHM(Math.min(m, 1380)) });
     }
   }, true);
-  document.addEventListener('submit', e => { const n = e.target.dataset.form; if (n) { e.preventDefault(); FORM[n](e.target); } });
+  document.addEventListener('submit', e => { const n = e.target.dataset.form; if (n) { e.preventDefault(); FORM[n](e.target, e.submitter); } });
   document.addEventListener('input', e => { if (e.target.form && e.target.form.dataset.form === 'activity') onEditorInput(e); });
-  document.addEventListener('change', e => { if (e.target.dataset.change === 'goWeek') ACT.goWeek({ arg: e.target.value }); });
+  document.addEventListener('change', e => {
+    if (e.target.name === 'k') syncSort();
+    if (e.target.dataset.change === 'goWeek') ACT.goWeek({ arg: e.target.value }); });
 
   // ---------- Glisser-déposer (souris, et appui long au doigt) ----------
   let drag = null;

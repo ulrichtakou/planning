@@ -259,6 +259,18 @@
     if (act.recur.until < act.date) state.activities.splice(state.activities.indexOf(act), 1);
   }
 
+  // Arrête une série à partir d'une date, en gardant tout ce qui a été validé.
+  function cutSeries(state, act, from) {
+    const old = clone(act);
+    for (const k of Object.keys(state.done)) {
+      if (!k.startsWith(act.id + '|') || k.slice(act.id.length + 1) < from) continue;
+      const o = getOccFrom(state, old, k.slice(act.id.length + 1));
+      if (o) keepDone(state, o); else delete state.done[k];
+    }
+    if (act.recur.until && act.recur.until < from) return;
+    truncate(state, act, from);
+  }
+
   function deleteOcc(state, key, scope) {
     const occ = getOcc(state, key);
     if (!occ) return;
@@ -310,6 +322,19 @@
     if (!occ || occ.done || to === occ.date) return;
     state.postponed.push({ key, title: occ.title, cat: occ.cat, minutes: occ.dur, goal: occ.goal, from: occ.date, to, at: new Date().toISOString() });
     updateOcc(state, key, { date: to, start: start !== undefined ? start : freeSlot(state, to, occ.dur, occ.start, key) }, 'one');
+  }
+
+  // Répartit plusieurs tâches en retard sur 7 jours, en remplissant d'abord les jours les plus légers.
+  function spread(state, keys, from, nowMin) {
+    const load = {};
+    for (const d of range(from, addDays(from, 6))) load[d] = occurrences(state, d, d).reduce((n, o) => n + (o.track && !keys.includes(o.key) ? o.dur : 0), 0);
+    for (const key of keys) {
+      const o = getOcc(state, key);
+      if (!o || o.done) continue;
+      const d = Object.keys(load).filter(x => x !== o.date).sort((a, b) => load[a] - load[b] || a.localeCompare(b))[0];
+      load[d] += o.dur;
+      postpone(state, key, d, freeSlot(state, d, o.dur, o.start, key, d === from ? nowMin : 0));
+    }
   }
 
   // Suppression depuis le bilan : la séance reste comptée « prévue, non faite ».
@@ -411,7 +436,8 @@
     }
     return (state.logs[h.id] || {})[date] || 0;
   }
-  function habitMet(h, v) { return h.max ? v > 0 && v <= h.target : v >= h.target; }
+  // Un maximum est un simple repère : manger très peu, par exemple, n'est pas une réussite.
+  function habitMet(h, v) { return !h.max && v >= h.target; }
   function habitStats(state, h, from, to) {
     let total = 0, filled = 0, met = 0;
     for (const d of range(from, to)) {
@@ -434,7 +460,7 @@
   }
 
   return { addDays, diffDays, dow, weekStart, monthStart, monthEnd, daysInMonth, addMonths, localDate, isDate, range,
-    toMin, toHM, fmtDur, uid, clone, matches, occurrences, getOcc, getAct, addActivity, updateOcc, deleteOcc, setDone,
-    freeSlot, postpone, drop, computeReview, archiveReviews, refreshReviews, review, summary,
+    toMin, toHM, fmtDur, uid, clone, matches, occurrences, getOcc, getAct, addActivity, updateOcc, deleteOcc, cutSeries, setDone,
+    freeSlot, postpone, spread, drop, computeReview, archiveReviews, refreshReviews, review, summary,
     habitValue, habitMet, habitStats, hours };
 });

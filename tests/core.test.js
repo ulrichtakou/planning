@@ -155,11 +155,10 @@ test('résumé fondé sur les données réelles', () => {
   assert.match(C.summary(C.computeReview(empty(), MON, '2027-01-11'), true)[0], /Aucune séance n’était planifiée/);
 });
 
-test('calories : total issu des repas, une journée vide ne compte pas comme réussie', () => {
+test('calories : total issu des repas', () => {
   const s = empty(), k = s.habits.find(h => h.id === 'kcal');
-  assert.equal(C.habitMet(k, C.habitValue(s, k, MON)), false);
-  s.meals[MON] = [{ id: 1, kcal: 400 }, { id: 2, kcal: 600 }];
-  assert.equal(C.habitValue(s, k, MON), 1000); assert.equal(C.habitMet(k, 1000), true);
+    s.meals[MON] = [{ id: 1, kcal: 400 }, { id: 2, kcal: 600 }];
+  assert.equal(C.habitValue(s, k, MON), 1000);
 });
 
 test('planning de départ : aucun chevauchement', () => {

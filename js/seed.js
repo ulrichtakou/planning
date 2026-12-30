@@ -61,7 +61,7 @@
 
   function create(today) {
     const state = {
-      version: 1,
+      version: 2,
       name: '', // demandé au premier lancement
       firstDate: today,
       fixedChecked: false,
@@ -83,6 +83,7 @@
     for (const [title, cat, priority, days, start, end, opt = {}] of week) {
       const a = Core.addActivity(state, Object.assign({ title, cat, priority, date: today, start,
         dur: Core.toMin(end) - Core.toMin(start), recur: { freq: 'weekly', days, every: 1, until: null } }, opt));
+      a.auto = !opt.check; // séance proposée par l'application : peut être réorganisée
       if (opt.check) a.toCheck = true; // horaires supposés, à vérifier au premier lancement
     }
     return state;
