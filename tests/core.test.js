@@ -16,7 +16,7 @@ test('dates : semaine, mois, changement d’année et d’heure', () => {
   assert.equal(C.addDays('2027-03-27', 2), '2027-03-29');
   assert.equal(C.monthEnd('2028-02-10'), '2028-02-29');
   assert.equal(C.addMonths('2026-12-31', 1), '2027-01-01');
-  assert.equal(C.fmtDur(150), '2 h 30');
+  assert.equal(C.fmtDur(150), '2\u00a0h\u00a030');
 });
 
 test('une série ne se duplique jamais, même après sauvegarde et relecture', () => {

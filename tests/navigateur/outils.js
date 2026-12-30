@@ -1,23 +1,28 @@
 const test = require('node:test'), assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path'), http = require('http'), { pathToFileURL } = require('url');
-const { chromium } = require('playwright-core');
+const fs = require('fs'), path = require('path'), http = require('http');
+const { chromium, webkit } = require('playwright-core');
 const root = path.join(__dirname, '../..'), captures = path.join(__dirname, 'captures');
-fs.mkdirSync(captures, { recursive: true });
 
 // Chromium de Playwright ; NAVIGATEUR=/chemin/vers/chromium pour en utiliser un autre.
 const launch = () => chromium.launch({ timeout: 15000, executablePath: process.env.NAVIGATEUR || undefined });
 
 // Ouvre l'application un lundi matin et vérifie qu'aucune erreur n'apparaît.
-function page(name, viewport, fn) {
-  test(name, { timeout: 120000 }, async t => {
-    const b = await launch();
+// Chaque parcours est joué avec le moteur de Chrome, puis avec celui de Safari (iPhone).
+function page(name, viewport, fn, moteurs = ['chrome', 'safari']) {
+  for (const m of moteurs) un(name, viewport, fn, m);
+}
+function un(name, viewport, fn, moteur) {
+  const captures = path.join(__dirname, 'captures', moteur);
+  fs.mkdirSync(captures, { recursive: true });
+  test(`${name} (${moteur})`, { timeout: 120000 }, async t => {
+    const b = moteur === 'safari' ? await webkit.launch({ timeout: 15000 }) : await launch(), s = await server();
     try {
-      const p = await (await b.newContext({ viewport, locale: 'fr-FR' })).newPage(), errs = [];
+      const p = await (await b.newContext({ viewport, locale: 'fr-FR', serviceWorkers: 'block' })).newPage(), errs = [];
       p.setDefaultTimeout(4000);
       p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
       await p.clock.install({ time: new Date('2027-01-04T09:30:00') });
-      await p.goto(pathToFileURL(path.join(root, 'index.html')).href);
-      const h = { p, assert,
+      await p.goto(s.url);
+      const h = { p, assert, captures, moteur,
         st: () => p.evaluate(() => JSON.parse(localStorage.planning_v1)),
         shot: (n, full = true) => p.screenshot({ path: path.join(captures, n + '.png'), fullPage: full }),
         ok: m => t.diagnostic(m), tab: v => p.click(`#tabs [data-arg=${v}]`), count: q => p.locator(q).count(),
@@ -31,7 +36,7 @@ function page(name, viewport, fn) {
         } };
       await fn(h).catch(async e => { await h.shot('echec', false).catch(() => {}); throw e; });
       assert.deepEqual(errs, []);
-    } finally { await b.close(); }
+    } finally { await b.close(); await s.stop(); }
   });
 }
 

@@ -37,11 +37,12 @@
   // ---------- Heures ----------
   const toMin = h => +h.slice(0, 2) * 60 + +h.slice(3, 5);
   const toHM = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  // Espaces insécables (\u00a0) : une heure n'est jamais coupée en fin de ligne.
   const fmtDur = m => {
     m = Math.round(m);
     const h = Math.floor(m / 60), r = m % 60;
-    if (!h) return r + ' min';
-    return h + ' h' + (r ? ' ' + pad(r) : '');
+    if (!h) return r + '\u00a0min';
+    return h + '\u00a0h' + (r ? '\u00a0' + pad(r) : '');
   };
 
   let counter = 0;

@@ -19,9 +19,10 @@
   const dfmt = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', Object.assign({ timeZone: 'UTC' }, o));
   const long = d => dfmt(d, { weekday: 'long', day: 'numeric', month: 'long' });
   const short = d => dfmt(d, { weekday: 'short', day: 'numeric', month: 'short' });
-  const hm = t => t ? t.replace(/^0/, '').replace(':', ' h ').replace(' h 00', ' h') : '';
+  const hm = t => t ? t.replace(/^0/, '').replace(':', '\u00a0h\u00a0').replace('h\u00a000', 'h') : '';
   const endOf = o => C.toHM(Math.min(C.toMin(o.start) + o.dur, 1439));
-  const times = o => o.start ? `${hm(o.start)} – ${hm(endOf(o))}` : `sans horaire, ${C.fmtDur(o.dur)}`;
+  // \u2060 empêche aussi la coupure juste après le tiret
+  const times = o => o.start ? `${hm(o.start)}\u00a0–\u2060\u00a0${hm(endOf(o))}` : `sans horaire, ${C.fmtDur(o.dur)}`;
 
   // ---------- Sauvegarde ----------
   let today = C.localDate();
@@ -154,12 +155,12 @@
     const R = 50, L = 2 * Math.PI * R;
     const hello = d === today ? `${new Date().getHours() >= 18 ? 'Bonsoir' : 'Bonjour'}${state.name ? ' ' + state.name : ''}, on est ${long(d)}` : long(d);
 
-    return navBar(hello) + (d === today ? nameNotice() + fixedNotice() + backupNotice() + calendarNotice() + leftovers() : '') +
+    return navBar(hello) + (d === today ? backupNotice() + calendarNotice() + leftovers() : '') +
     `<section class="hero" aria-label="Progression du jour">
       <div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>
       <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}</div>
       ${nextCard(d, all)}
-    </section>
+    </section>${d === today ? nameNotice() + fixedNotice() : ''}
     <div class="day-grid">
       <section class="card"><div class="card-head"><h2>Mon planning horaire</h2><button class="btn btn-soft btn-sm" data-act="new" data-date="${d}">+ Ajouter</button></div>
         <div class="untimed" data-drop="${d}" data-untimed style="${untimed.length ? 'margin-bottom:10px' : 'min-height:12px'}">${untimed.map(o => block(o, '')).join('')}</div>
@@ -409,9 +410,14 @@
   }
   const phone = window.matchMedia('(max-width: 700px)');
   phone.addEventListener('change', () => { if (!drag) render(); });
+  // Vue Année : amène le mois en cours à l'écran s'il est plus bas.
+  function showMonth() {
+    const t = $('.mini-grid .today'), m = t && t.closest('.mini');
+    if (m && m.getBoundingClientRect().bottom > window.innerHeight) m.scrollIntoView();
+  }
   function go(view, date) {
     ui.view = view; if (date) ui.date = date;
-    render(); window.scrollTo(0, 0);
+    render(); window.scrollTo(0, 0); showMonth();
     const sc = $('[data-keep="week"]');
     if (sc && sc.scrollWidth > sc.clientWidth) { const t = $('.wh.today', sc); if (t) sc.scrollLeft += t.getBoundingClientRect().left - sc.getBoundingClientRect().left - 48; }
   }
@@ -450,9 +456,9 @@
       ${isNew ? `<fieldset><legend>Que veux-tu ajouter ?</legend><div class="pills">${Object.entries(TYPES).map(([k, t]) => `<label><input type="radio" name="type" value="${k}" ${k === (preset.type || 'tache') ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>` :
       o.track ? `<div class="validate">${o.done ? `<b>✓ Validée, ${C.fmtDur(o.done.minutes)} effectuées</b><button type="button" class="btn btn-line btn-sm" data-act="minutes" data-key="${esc(o.key)}">Corriger la durée</button><button type="button" class="btn btn-line btn-sm" data-act="toggle" data-key="${esc(o.key)}">Annuler la validation</button>` : `<button type="button" class="btn btn-sm" data-act="toggle" data-key="${esc(o.key)}">✓ Valider cette séance</button><button type="button" class="btn btn-line btn-sm" data-act="postpone" data-key="${esc(o.key)}">Reporter</button>`}</div>` : ''}
       <label class="field"><span>Nom</span><input name="title" maxlength="120" value="${esc(o.title)}" autocomplete="off"></label>
-      <div class="cols c2"><label class="field"><span>Catégorie</span><select name="cat">${state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === o.cat ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label>
-      <label class="field"><span>Date</span><input type="date" name="date" value="${o.date}"></label></div>
-      <div class="cols"><label class="field"><span>Début</span><input type="time" name="start" value="${o.start || ''}"></label><label class="field"><span>Fin</span><input type="time" name="end" value="${o.start ? endOf(o) : ''}"></label><label class="field"><span>Durée (min)</span><input type="number" name="dur" min="5" max="1435" step="5" inputmode="numeric" value="${o.dur}"></label></div>
+      <div class="cols when"><label class="field"><span>Catégorie</span><select name="cat">${state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === o.cat ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label>
+      <label class="field"><span>Date</span><input type="date" name="date" value="${o.date}"></label>
+      <label class="field"><span>Début</span><input type="time" name="start" value="${o.start || ''}"></label><label class="field"><span>Fin</span><input type="time" name="end" value="${o.start ? endOf(o) : ''}"></label><label class="field"><span>Durée (min)</span><input type="number" name="dur" min="5" max="1435" step="5" inputmode="numeric" value="${o.dur}"></label></div>
       <p class="muted" style="margin-top:-8px">Laisse le début vide pour une tâche sans horaire.</p>
       <fieldset><legend>Priorité</legend><div class="pills">${Object.entries(PRIO).map(([k, p]) => `<label><input type="radio" name="priority" value="${k}" ${k === o.priority ? 'checked' : ''}><span>${p.name}</span></label>`).join('')}</div></fieldset>
       <label class="field"><span>Répétition</span><select name="mode">${[['none', 'Une seule fois'], ['weekly', 'Chaque semaine'], ['biweekly', 'Une semaine sur deux'], ['monthly', 'Chaque mois, à la même date']].map(([k, t]) => `<option value="${k}" ${k === mode ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -807,7 +813,7 @@
       ui.date = ui.view === 'jour' ? C.addDays(ui.date, n) : ui.view === 'semaine' ? C.addDays(ui.date, 7 * n) : C.addMonths(ui.date, ui.view === 'annee' ? 12 * n : n);
       render();
     },
-    today: () => { ui.date = today; render(); },
+    today: () => { ui.date = today; render(); showMonth(); },
     goDay: e => { closeDlg(); go('jour', e.arg); },
     goMonth: e => go('mois', e.arg),
     goWeek: e => { ui.date = e.arg; ui.weekTab = 'bilan'; render(); },

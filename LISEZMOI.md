@@ -8,7 +8,8 @@ Ouvrir `index.html` dans un navigateur (double-clic). Aucune installation, fonct
 - `js/seed.js` : planning de départ, lu seulement au premier lancement
 - `js/app.js` et `css/style.css` : interface
 - `sw.js` : ouverture immédiate et hors connexion
-- `tests/` : `npm test` (logique) et `npm run test:navigateur` (parcours complets, après `npm install`)
+- `tests/` : `npm test` (logique) et `npm run test:navigateur` (parcours complets avec les moteurs de Chrome et de Safari,
+  après `npm install` puis `npx playwright-core install chromium webkit`)
 
 Avant chaque publication : `npm run version`, sinon les téléphones gardent l’ancienne version.
 

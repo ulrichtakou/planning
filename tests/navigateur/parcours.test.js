@@ -1,6 +1,6 @@
 // Parcours complets dans un vrai navigateur. Lancer avec : npm install, puis npm run test:navigateur
 const fs = require('fs'), path = require('path');
-const { page, captures } = require('./outils.js');
+const { page } = require('./outils.js');
 
 page('ajouter, valider, modifier, supprimer', {width:1360,height:1500}, async ({ p, assert, st, shot, ok, tab, count, ask, nav }) => {
  await shot('jour'); const n0=(await st()).activities.length; await p.reload(); assert.equal((await st()).activities.length,n0); ok('recharger ne duplique rien');
@@ -10,7 +10,7 @@ page('ajouter, valider, modifier, supprimer', {width:1360,height:1500}, async ({
  assert.equal(await count('.todo:has-text("Dentiste")'),1); await tab('semaine'); assert.equal(await count('.blk:has-text("Dentiste")'),1); await tab('mois'); assert.equal(await count('.cell .blk:has-text("Dentiste")'),1);
  await tab('annee'); assert.ok((await p.getAttribute('.mini-grid [data-arg="2027-01-04"]','title')).includes('Dentiste')); ok('ajout visible dans les 4 vues');
  await tab('jour'); await p.click('.todo:has-text("Anglais sur ordinateur") .check'); assert.ok((await p.textContent('.hero')).includes('1 tâche terminée')); await p.reload(); assert.equal(await count('.todo.is-done'),1); ok('validation conservée');
- await p.click('.todo.is-done [data-act=minutes]'); await p.fill('#ask [name=n]','50'); await ask('Enregistrer'); assert.ok((await p.textContent('.todo.is-done')).includes('50 min')); ok('durée réelle corrigée');
+ await p.click('.todo.is-done [data-act=minutes]'); await p.fill('#ask [name=n]','50'); await ask('Enregistrer'); assert.ok((await p.textContent('.todo.is-done')).includes('50\u00a0min')); ok('durée réelle corrigée');
  await tab('semaine'); await p.click('.blk:has-text("Dentiste")'); await p.fill('[name=title]','Dentiste Dr'); await p.selectOption('dialog [name=mode]','weekly'); await p.click('dialog button:text-is("Enregistrer")');
  await nav(1); assert.equal(await count('.blk:has-text("Dentiste Dr")'),1); ok('ponctuelle vers récurrente');
  await p.click('.blk:has-text("Dentiste Dr")'); await p.click('dialog [data-act=delete]'); await ask('toutes les suivantes'); assert.equal(await count('.blk:has-text("Dentiste")'),0); await nav(-1); assert.equal(await count('.blk:has-text("Dentiste Dr")'),1); ok('supprimer les suivantes garde le passé');
@@ -44,13 +44,13 @@ page('aucun débordement sur téléphone', {width:390,height:844}, async ({ p, a
  await p.click('.top [data-act=new]'); await shot('mob-edit',false);
 });
 
-page('doigt, export et import', {width:390,height:844}, async ({ p, assert, st, ok, ask, tab, shot }) => {
+page('doigt, export et import', {width:390,height:844}, async ({ p, assert, st, ok, ask, tab, shot, captures, moteur }) => {
  // doigt : appui long puis déplacement, via le protocole du navigateur
- const cdp=await p.context().newCDPSession(p); await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true});
+ if(moteur==='chrome'){ const cdp=await p.context().newCDPSession(p); await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true});
  await p.click('[data-act=fixedOk]'); const L=p.locator('.col .blk:has-text("Anglais sur")'); await L.evaluate(e=>e.scrollIntoView({block:'center'})); const r=await L.boundingBox();
  const T=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]}); const x=r.x+60,y=r.y+20;
  await T('touchStart',x,y); await p.clock.runFor(400); await new Promise(r=>setTimeout(r,60)); for(let i=1;i<=6;i++)await T('touchMove',x,y+i*10); await T('touchEnd'); await ask('Seulement cette fois');
- const a=(await st()).activities.find(a=>a.title==='Anglais sur ordinateur'); assert.equal(Object.values(a.overrides)[0].start,'15:00'); ok('glisser au doigt (appui long)');
+ const a=(await st()).activities.find(a=>a.title==='Anglais sur ordinateur'); assert.equal(Object.values(a.overrides)[0].start,'15:00'); ok('glisser au doigt (appui long)'); }
  await tab('mois'); await tab('semaine'); await shot('mob-semaine',false);
  await p.click('[data-act=settings]'); const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=export]')]); await d.saveAs(path.join(captures, 'export.json')); const before=JSON.stringify(await st()); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(captures, 'export.json'))),JSON.parse(before)); 
  await p.click('[data-act=settings]'); await p.click('[data-act=reset]'); await ask('Tout effacer'); assert.notEqual(JSON.stringify(await st()),before);
