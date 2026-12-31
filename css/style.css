@@ -139,15 +139,35 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .legend .l-important { background: var(--aqua); }
 .legend .l-facultatif { background: #fff; border-style: dashed; }
 
+/* ---- Emoji : une pastille douce, à la couleur de l'activité ---- */
+.ico { --s: 36px; flex: none; display: inline-grid; place-items: center; min-width: var(--s); height: var(--s); border-radius: calc(var(--s) * .32); font-size: calc(var(--s) * .54); line-height: 1; font-weight: 400;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 13%, #fff), color-mix(in srgb, var(--c) 28%, #fff)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 20%, transparent); }
+.ico.lg { --s: 46px; }
+/* dans une ligne de texte : suit la taille du texte sans agrandir la ligne */
+.ico.in { min-width: 1.6em; height: 1.6em; margin: -.3em .4em -.3em 0; border-radius: .5em; font-size: .92em; vertical-align: middle; position: relative; top: -.06em; }
+.blk .ico, .wrow .ico { background: rgba(255, 255, 255, .82); box-shadow: none; }
+.blk .ico.in { min-width: 1.5em; height: 1.36em; font-size: .92em; margin: -.1em .4em -.1em 0; border-radius: .42em; }
+.col .blk.duo { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; justify-items: start; column-gap: 8px; padding: 4px 6px; }
+.blk.duo .ico { --s: 28px; grid-row: 1 / span 2; align-self: start; margin-top: 1px; }
+.blk.duo .t { max-width: 100%; }
+.habit .ico { background: #fff; }
+.with-ico, .hero strong.with-ico { display: flex; align-items: center; gap: 10px; }
+.with-ico > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.sg { display: inline-grid; place-items: center; width: 1.45em; height: 1.45em; margin: -.2em .45em -.2em 0; border-radius: 50%; font-size: .8em; line-height: 1; font-weight: 800; vertical-align: middle; position: relative; top: -.06em; }
+.sg-star { background: #FFE9A8; color: #7A5200; }
+.sg-ok { background: var(--teal); color: #fff; }
+.opt .sg { margin: 0 0 0 .3em; }
+
 /* ---- Liste du jour ---- */
 .group + .group { margin-top: 18px; }
 .group > h3 { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .group > h3 span { font-weight: 600; font-size: .8125rem; color: var(--ink-2); }
-.todo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+.todo { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
 .todo .t { background: none; border: 0; padding: 0; text-align: left; font-weight: 700; overflow-wrap: anywhere; }
 .todo .t:hover { color: var(--teal); }
 .todo .sub { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: .8125rem; color: var(--ink-2); }
 .todo.is-done { opacity: 1; }
+.todo.is-done .ico { opacity: .55; }
 .todo.is-done .t { color: var(--ink-2); }
 .check { appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0; border-radius: 9px; border: 2px solid var(--teal); background: #fff; cursor: pointer; display: grid; place-items: center; flex: none; }
 .check:checked { background: var(--teal); }
@@ -255,7 +275,6 @@ button.val:hover { color: var(--teal); }
 .steps .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .steps .is-done .t { color: var(--ink-2); }
 .step-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 8px; }
-.badge { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--c) 22%, #fff); }
 
 /* ---- Fenêtres ---- */
 dialog { border: 0; border-radius: 24px; padding: 0; width: min(600px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); color: var(--ink); box-shadow: 0 24px 70px rgba(7, 60, 66, .35); }
@@ -372,6 +391,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .link, .habit button.val, .mini > button { min-height: 44px; }
   .mini > button { margin-block: -10px; }
   /* toute la zone de texte d'une tâche ouvre la tâche */
+  .todo { column-gap: 10px; }
+  .todo > .ico { --s: 32px; }
   .todo > div { position: relative; }
   .todo .t::after { content: ""; position: absolute; inset: -9px 0; }
   .todo .sub { align-items: center; }
@@ -395,6 +416,16 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   .goal .row, .card-head { flex-wrap: wrap; }
   .goal .row > .grow { flex-basis: 0; }
   .goal .pm { order: 9; }
+}
+@media (max-width: 380px) {
+  /* petits iPhone : dans les tableaux, la pastille passe dans la ligne pour laisser la place aux noms longs */
+  .tbl .with-ico { display: block; }
+  .tbl .ico { --s: 24px; vertical-align: middle; margin-right: 4px; }
+  .todo { column-gap: 8px; }
+  .todo > .ico { --s: 28px; }
+  .habit { padding-inline: 10px; }
+  .habit .with-ico { gap: 6px; }
+  .habit .ico { --s: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 @media print { .top, #toast, .top-actions { display: none; } }

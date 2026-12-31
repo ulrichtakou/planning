@@ -91,16 +91,21 @@
   const cat = id => state.categories.find(c => c.id === id) || { id, name: 'Sans catégorie', icon: '•', color: '#5B7083', goal: 0 };
   const color = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#5B7083';
   const occs = (a, b) => C.occurrences(state, a, b || a);
+  // Emoji dans sa pastille, teintée par la couleur de l'activité. Le nom est toujours écrit à côté : rien à lire à voix haute.
+  const ico = (icon, col, size = '') => icon ? `<span class="ico ${size}" style="--c:${color(col)}" aria-hidden="true">${esc(icon)}</span>` : '';
+  const icoCat = (c, size) => ico(c.icon, c.color, size);
+  const icoHabit = (h, size) => ico(h.icon, /^cat:/.test(h.source || '') ? cat(h.source.slice(4)).color : '#1FB5BF', size);
+  const STAR = '<span class="sg sg-star" aria-hidden="true">★</span>', OK = '<span class="sg sg-ok" aria-hidden="true">✓</span>';
   const meter = pct => `<div class="meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
   const cls = o => `p-${o.priority}${o.track ? '' : ' untracked'}${o.done ? ' is-done' : ''}`;
-  const legend = () => `<div class="legend"><span><i class="l-fixe"></i>Obligation fixe</span><span><i class="l-important"></i>Important</span><span><i class="l-facultatif"></i>Facultatif</span><span>✓ Séance validée</span></div>`;
+  const legend = () => `<div class="legend"><span><i class="l-fixe"></i>Obligation fixe</span><span><i class="l-important"></i>Important</span><span><i class="l-facultatif"></i>Facultatif</span><span>${OK}Séance validée</span></div>`;
   const askDetail = o => cat(o.cat).askDetail && !o.detail && o.track;
 
   function block(o, style, opts = {}) {
     const c = cat(o.cat);
     const label = `${o.title}, ${c.name}, ${times(o)}${o.done ? ', validée' : ''}`;
     return `<button class="blk ${cls(o)} ${opts.cls || ''}" style="--c:${color(c.color)};${style || ''}" data-act="open" data-key="${esc(o.key)}" data-drag="${esc(o.key)}" aria-label="${esc(label)}" title="${esc(label)}">` +
-      `<span class="t">${o.done ? '✓ ' : ''}${o.milestone ? '★ ' : ''}${esc(c.icon)} ${esc(o.title)}</span>` +
+      (opts.duo ? icoCat(c) : '') + `<span class="t">${o.done ? OK : ''}${o.milestone ? STAR : ''}${opts.duo ? '' : icoCat(c, 'in')}${esc(o.title)}</span>` +
       (opts.time ? `<time>${times(o)}</time>` : '') +
       (o.start && opts.resize ? '<span class="rs" data-resize></span>' : '') + '</button>';
   }
@@ -129,11 +134,12 @@
   }
   function column(date, list, h0, h1, ppm, compact) {
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+    const duo = (h, n, c) => !!c.icon && h >= 38 && n <= (compact ? 1 : 2); // assez de place pour une grande pastille
     return `<div class="col" data-drop="${date}" data-h0="${h0}" data-ppm="${ppm}" style="height:${(h1 - h0) * 60 * ppm}px;--hour:${60 * ppm}px">` +
       layout(list).map(({ o, a, n, col }) => {
-        const h = Math.max(o.dur * ppm - 2, 18);
+        const h = Math.max(o.dur * ppm - 2, 18), c = cat(o.cat);
         return block(o, `top:${(a - h0 * 60) * ppm + 1}px;height:${h}px;left:calc(${col / n * 100}% + 2px);width:calc(${100 / n}% - 4px)`,
-          { time: !compact || h >= 38, cls: (h < 38 ? 'inl one' : h < 56 ? 'one' : ''), resize: true });
+          { time: !compact || h >= 38, cls: (h < 38 ? 'inl one' : h < 56 ? 'one' : '') + (duo(h, n, c) ? ' duo' : ''), duo: duo(h, n, c), resize: true });
       }).join('') +
       (date === today && nm >= h0 * 60 && nm <= h1 * 60 ? `<div class="now" style="top:${(nm - h0 * 60) * ppm}px"></div>` : '') + '</div>';
   }
@@ -182,7 +188,7 @@
     const nxt = timed.find(o => C.toMin(o.start) > m);
     const show = cur || nxt;
     if (!show) return '<div class="next"><span class="muted">Ensuite</span><strong>Plus rien au programme</strong></div>';
-    return `<div class="next"><span class="muted">${cur ? `Maintenant, jusqu’à ${hm(endOf(cur))}` : `Ensuite, à ${hm(nxt.start)}`}</span><strong>${esc(cat(show.cat).icon)} ${esc(show.title)}</strong>${cur && nxt ? `<span class="muted">Puis ${esc(nxt.title)} à ${hm(nxt.start)}</span>` : ''}</div>`;
+    return `<div class="next"><span class="muted">${cur ? `Maintenant, jusqu’à ${hm(endOf(cur))}` : `Ensuite, à ${hm(nxt.start)}`}</span><strong class="with-ico">${icoCat(cat(show.cat), 'lg')}<span>${esc(show.title)}</span></strong>${cur && nxt ? `<span class="muted">Puis ${esc(nxt.title)} à ${hm(nxt.start)}</span>` : ''}</div>`;
   }
   function todoList(tasks) {
     if (!tasks.length) return '<p class="empty">Rien à cocher ce jour-là.</p>';
@@ -195,9 +201,9 @@
   }
   function todo(o) {
     const k = esc(o.key), c = cat(o.cat);
-    return `<div class="todo ${o.done ? 'is-done' : ''}"><input type="checkbox" class="check" data-act="toggle" data-key="${k}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}">
+    return `<div class="todo ${o.done ? 'is-done' : ''}"><input type="checkbox" class="check" data-act="toggle" data-key="${k}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}">${icoCat(c) || '<span></span>'}
       <div><button class="t" data-act="open" data-key="${k}">${esc(o.title)}</button>
-      <div class="sub"><span>${times(o)}</span><span>${esc(c.icon)} ${esc(c.name)}</span>${o.detail ? `<span>${esc(o.detail)}</span>` : ''}
+      <div class="sub"><span>${times(o)}</span><span>${esc(c.name)}</span>${o.detail ? `<span>${esc(o.detail)}</span>` : ''}
       ${o.done ? `<button class="link" data-act="minutes" data-key="${k}">fait en ${C.fmtDur(o.done.minutes)}</button>` : askDetail(o) ? `<button class="tag" data-act="open" data-key="${k}" data-arg="detail">contenu à préciser</button>` : ''}</div></div>
       ${o.done ? '<span></span>' : `<button class="btn btn-line btn-sm" data-act="postpone" data-key="${k}" aria-label="Reporter ${esc(o.title)}">Reporter</button>`}</div>`;
   }
@@ -242,9 +248,9 @@
   function habitCard(h, d) {
     const v = C.habitValue(state, h, d), met = C.habitMet(h, v), id = esc(h.id);
     const text = h.max ? `${nf(v)} <small>${esc(h.unit)}</small>` : `${nf(v)} <small>/ ${nf(h.target)} ${esc(h.unit)}</small>`;
-    return `<div class="habit"><div class="row"><b>${esc(h.icon)} ${esc(h.name)}</b>${h.source ? '' : `<span class="pm"><button data-act="habit" data-key="${id}" data-arg="-1" aria-label="Retirer ${nf(h.step)} ${esc(h.unit)}">−</button><button data-act="habit" data-key="${id}" data-arg="1" aria-label="Ajouter ${nf(h.step)} ${esc(h.unit)}">+</button></span>`}</div>
+    return `<div class="habit"><div class="row"><b class="with-ico">${icoHabit(h)}<span>${esc(h.name)}</span></b>${h.source ? '' : `<span class="pm"><button data-act="habit" data-key="${id}" data-arg="-1" aria-label="Retirer ${nf(h.step)} ${esc(h.unit)}">−</button><button data-act="habit" data-key="${id}" data-arg="1" aria-label="Ajouter ${nf(h.step)} ${esc(h.unit)}">+</button></span>`}</div>
       ${h.source ? `<div class="val">${text}</div>` : `<button class="val" data-act="habitSet" data-key="${id}" title="Saisir la valeur">${text}</button>`}
-      ${h.max ? `<span class="muted">repère : ${nf(h.target)} ${esc(h.unit)}</span><br>` : meter(h.target ? v / h.target * 100 : 0)}<span class="muted">${h.source === 'meals' ? 'calculé avec tes repas' : h.source ? 'calculé avec tes séances validées' : met ? 'objectif atteint ✓' : '&nbsp;'}</span></div>`;
+      ${h.max ? `<span class="muted">repère : ${nf(h.target)} ${esc(h.unit)}</span><br>` : meter(h.target ? v / h.target * 100 : 0)}<span class="muted">${h.source === 'meals' ? 'calculé avec tes repas' : h.source ? 'calculé avec tes séances validées' : met ? `${OK}objectif atteint` : '&nbsp;'}</span></div>`;
   }
   function mealsCard(d) {
     const l = state.meals[d] || [];
@@ -275,7 +281,7 @@
       const all = by(d), l = all.filter(o => o.track), done = l.filter(o => o.done).length;
       const min = l.reduce((n, o) => n + o.dur, 0);
       return `<details class="card wday ${d === today ? 'today' : ''}" data-open="${d}" data-drop="${d}" ${d >= today ? 'open' : ''}><summary><b>${dfmt(d, { weekday: 'long', day: 'numeric' })}</b><span class="muted">${l.length ? `${done} faite${done > 1 ? 's' : ''} sur ${l.length}, ${C.fmtDur(min)}` : 'journée libre'}</span></summary>
-        ${l.map(o => `<div class="wrow ${cls(o)}" style="--c:${color(cat(o.cat).color)}" data-drag="${esc(o.key)}"><input type="checkbox" class="check" data-act="toggle" data-key="${esc(o.key)}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}"><button data-act="open" data-key="${esc(o.key)}"><span class="t">${o.milestone ? '★ ' : ''}${esc(cat(o.cat).icon)} ${esc(o.title)}</span><br><time>${times(o)}</time></button></div>`).join('')}
+        ${l.map(o => `<div class="wrow ${cls(o)}" style="--c:${color(cat(o.cat).color)}" data-drag="${esc(o.key)}"><input type="checkbox" class="check" data-act="toggle" data-key="${esc(o.key)}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}"><button data-act="open" data-key="${esc(o.key)}"><span class="t">${o.milestone ? STAR : ''}${icoCat(cat(o.cat), 'in')}${esc(o.title)}</span><br><time>${times(o)}</time></button></div>`).join('')}
         <div class="wfoot"><button class="link" data-act="new" data-date="${d}">+ Ajouter</button><button class="link" data-act="goDay" data-arg="${d}">Voir la journée</button></div></details>`;
     }).join('')}</div>${legend()}<p class="muted" style="margin-top:8px">Appuie longuement sur une activité pour la glisser vers un autre jour. Les repas et le temps libre sont dans l’onglet Journée.</p>`;
   }
@@ -286,16 +292,16 @@
     const undone = occs(w, e).filter(o => o.track && !o.done && o.date <= today && (o.date < today || C.dow(today) === 7));
     const rows = [...r.rows].sort((a, b) => b.pct - a.pct);
     const level = x => x.pct >= 80 ? 'bien avancé' : !finished ? 'en cours' : x.pct < 50 ? 'à renforcer' : 'avancé en partie';
-    const missed = r.rows.flatMap(x => x.missed.map(m => Object.assign({ icon: x.icon }, m))).sort((a, b) => a.date.localeCompare(b.date));
+    const missed = r.rows.flatMap(x => x.missed.map(m => Object.assign({ icon: x.icon, color: x.color }, m))).sort((a, b) => a.date.localeCompare(b.date));
     const other = missed.filter(m => m.status !== 'non faite');
     const intro = finished ? 'Semaine terminée, bilan enregistré.' : future ? 'Cette semaine n’a pas commencé.' : 'Semaine en cours : le bilan évolue à chaque séance validée.';
     return `<div class="stack"><p class="muted">${intro} Seules les séances que tu as validées comptent.</p>
       <div class="stats">${[[C.fmtDur(r.planned), 'prévues'], [C.fmtDur(r.done), 'effectuées'], [r.rate + ' %', 'taux de réalisation'], [r.tasksDone, 'tâches terminées'], [r.tasksLeft, 'tâches non terminées'], [r.tasksPostponed, 'tâches reportées']].map(([v, t]) => `<div class="stat"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
       <div class="two"><section class="card"><h2>En résumé</h2><ul class="summary">${(future ? ['Le résumé apparaîtra quand la semaine aura commencé.'] : C.summary(r, finished)).map(s => `<li>${esc(s)}</li>`).join('')}</ul></section>${history(w)}</div>
-      <section class="card"><h2>Objectifs et résultats</h2>${rows.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Activité</th><th class="opt-col">Prévu</th><th>Objectif</th><th>Réalisé</th><th>Progression</th><th class="opt-col">Séances</th></tr></thead><tbody>${rows.map(x => `<tr><td>${esc(x.icon)} <b>${esc(x.name)}</b>${future ? '' : `<br><span class="muted">${level(x)}</span>`}</td><td class="n opt-col">${C.fmtDur(x.planned)}</td><td class="n">${C.fmtDur(x.target)}</td><td class="n">${C.fmtDur(x.real)}${x.done > x.real ? `<br><span class="muted">+ ${C.fmtDur(x.done - x.real)} hors objectif</span>` : ''}</td><td><div class="pct">${meter(x.pct)}<span class="num">${x.pct} %</span></div></td><td class="n opt-col">${x.sessionsDone} / ${x.sessions}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune séance prévue cette semaine.</p>'}</section>
+      <section class="card"><h2>Objectifs et résultats</h2>${rows.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Activité</th><th class="opt-col">Prévu</th><th>Objectif</th><th>Réalisé</th><th>Progression</th><th class="opt-col">Séances</th></tr></thead><tbody>${rows.map(x => `<tr><td><div class="with-ico">${icoCat(x)}<span><b>${esc(x.name)}</b>${future ? '' : `<br><span class="muted">${level(x)}</span>`}</span></div></td><td class="n opt-col">${C.fmtDur(x.planned)}</td><td class="n">${C.fmtDur(x.target)}</td><td class="n">${C.fmtDur(x.real)}${x.done > x.real ? `<br><span class="muted">+ ${C.fmtDur(x.done - x.real)} hors objectif</span>` : ''}</td><td><div class="pct">${meter(x.pct)}<span class="num">${x.pct} %</span></div></td><td class="n opt-col">${x.sessionsDone} / ${x.sessions}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Aucune séance prévue cette semaine.</p>'}</section>
       <section class="card"><div class="card-head"><h2>Séances non effectuées</h2>${undone.length ? `<button class="btn btn-soft btn-sm" data-act="sort" data-arg="${w}">En traiter plusieurs</button>` : ''}</div>
       ${undone.length ? `<ul class="missed">${undone.map(triage).join('')}</ul>` : `<p class="muted">${future ? 'Rien à afficher pour l’instant.' : 'Aucune séance en attente de décision.'}</p>`}
-      ${other.length ? `<h3 style="margin-top:16px">Déjà traitées</h3><ul class="missed">${other.map(m => `<li><span>${esc(m.icon)} ${esc(m.title)} <span class="muted">${short(m.date)}, ${C.fmtDur(m.minutes)}</span></span><span class="tag">${m.status}${m.to ? ' au ' + short(m.to) : ''}</span></li>`).join('')}</ul>` : ''}</section></div>`;
+      ${other.length ? `<h3 style="margin-top:16px">Déjà traitées</h3><ul class="missed">${other.map(m => `<li><span>${icoCat(m, 'in')}${esc(m.title)} <span class="muted">${short(m.date)}, ${C.fmtDur(m.minutes)}</span></span><span class="tag">${m.status}${m.to ? ' au ' + short(m.to) : ''}</span></li>`).join('')}</ul>` : ''}</section></div>`;
   }
   function history(sel) {
     const cur = C.weekStart(today), first = C.weekStart(state.firstDate);
@@ -328,12 +334,12 @@
     const meals = C.range(a, z).filter(d => (state.meals[d] || []).length).reverse();
     return navBar(`${MONTHS[+a.slice(5, 7) - 1]} ${a.slice(0, 4)}`) +
       `<div class="stack"><section><div class="month">${DAYS.map(d => `<div class="dn">${d}</div>`).join('')}${cells}</div>${legend()}</section>
-      <div class="two"><section class="card"><h2>Mes heures du mois</h2>${goals.length ? goals.map(g => `<div class="goal"><div class="row"><span class="grow">${esc(g.c.icon)} ${esc(g.c.name)}</span><span class="num">${C.fmtDur(g.real)} / ${C.fmtDur(g.target)}</span></div><div class="pct">${meter(g.pct)}<span class="num">${g.pct} %</span></div></div>`).join('') : '<p class="muted">Aucune activité ce mois-ci.</p>'}<p class="muted" style="margin-top:8px">Objectif du mois : ton objectif hebdomadaire rapporté au nombre de jours, ou les heures prévues s’il n’y en a pas.</p></section>
-      <div class="stack"><section class="card"><h2>★ Échéances et événements importants</h2>${stars.length ? `<ul class="plain">${stars.map(o => `<li><span class="grow"><button class="link" data-act="open" data-key="${esc(o.key)}">${esc(o.title)}</button><br><span class="muted">${long(o.date)}${o.start ? ' à ' + hm(o.start) : ''}</span></span>${o.done ? '<span class="tag">fait ✓</span>' : ''}</li>`).join('')}</ul>` : '<p class="muted">Rien d’important noté ce mois-ci. Coche « échéance importante » dans une activité pour la voir ici.</p>'}</section>
+      <div class="two"><section class="card"><h2>Mes heures du mois</h2>${goals.length ? goals.map(g => `<div class="goal"><div class="row">${icoCat(g.c)}<span class="grow">${esc(g.c.name)}</span><span class="num">${C.fmtDur(g.real)} / ${C.fmtDur(g.target)}</span></div><div class="pct">${meter(g.pct)}<span class="num">${g.pct} %</span></div></div>`).join('') : '<p class="muted">Aucune activité ce mois-ci.</p>'}<p class="muted" style="margin-top:8px">Objectif du mois : ton objectif hebdomadaire rapporté au nombre de jours, ou les heures prévues s’il n’y en a pas.</p></section>
+      <div class="stack"><section class="card"><h2>${STAR}Échéances et événements importants</h2>${stars.length ? `<ul class="plain">${stars.map(o => `<li><span class="grow"><button class="link" data-act="open" data-key="${esc(o.key)}">${esc(o.title)}</button><br><span class="muted">${long(o.date)}${o.start ? ' à ' + hm(o.start) : ''}</span></span>${o.done ? '<span class="tag">fait</span>' : ''}</li>`).join('')}</ul>` : '<p class="muted">Rien d’important noté ce mois-ci. Coche « échéance importante » dans une activité pour la voir ici.</p>'}</section>
       <section class="card"><h2>Mes suivis du mois</h2><ul class="plain">${state.habits.map(x => {
         const s = upTo < a ? { filled: 0 } : C.habitStats(state, x, a, upTo);
         const txt = !s.filled ? 'Rien noté' : x.max || x.source === 'meals' ? `${nf(Math.round(s.avg))} ${esc(x.unit)} par jour en moyenne` : `${nf(s.total)} ${esc(x.unit)} au total`;
-        return `<li><span class="grow"><b>${esc(x.icon)} ${esc(x.name)}</b><br><span class="muted">${txt}</span></span>${s.filled && x.max ? `<span class="muted">${s.filled} jour${s.filled > 1 ? 's' : ''} noté${s.filled > 1 ? 's' : ''}</span>` : s.filled ? `<span class="muted">objectif tenu ${s.met} j sur ${s.filled} noté${s.filled > 1 ? 's' : ''}</span>` : ''}</li>`;
+        return `<li>${icoHabit(x)}<span class="grow"><b>${esc(x.name)}</b><br><span class="muted">${txt}</span></span>${s.filled && x.max ? `<span class="muted">${s.filled} jour${s.filled > 1 ? 's' : ''} noté${s.filled > 1 ? 's' : ''}</span>` : s.filled ? `<span class="muted">objectif tenu ${s.met} j sur ${s.filled} noté${s.filled > 1 ? 's' : ''}</span>` : ''}</li>`;
       }).join('')}</ul></section>
       <section class="card"><h2>Ce que j’ai mangé</h2>${meals.length ? `<ul class="plain scroll-y">${meals.map(d => `<li><span class="grow"><b>${short(d)}</b><br>${state.meals[d].map(m => esc(m.text)).join(', ')}</span><span class="muted num">${nf(state.meals[d].reduce((n, m) => n + (+m.kcal || 0), 0))} kcal</span></li>`).join('')}</ul>` : '<p class="muted">Les repas notés dans l’onglet Journée apparaîtront ici.</p>'}</section></div></div></div>`;
   }
@@ -362,7 +368,7 @@
     const rows = state.categories.filter(c => tot[c.id]).map(c => ({ c, t: tot[c.id] })).sort((a, b) => b.t.d - a.t.d || b.t.p - a.t.p);
     const max = Math.max(1, ...rows.map(r => r.t.d));
     return navBar('Mon année ' + y) + `<div class="legend" style="margin:0 0 14px"><span><i class="sw" style="background:#fff"></i>Prévu</span><span><i class="sw" style="background:#C5EAEB"></i>Moins de 2 h effectuées</span><span><i class="sw" style="background:#7FD0D5"></i>2 à 4 h</span><span><i class="sw" style="background:#0A7E88"></i>4 h et plus</span><span><i class="sw" style="background:#B23A66;border-radius:50%;width:10px;height:10px;vertical-align:0"></i>Échéance importante</span></div>
-      <div class="stack"><div class="year">${minis}</div><section class="card"><h2>Mes heures effectuées dans l’année</h2>${rows.length ? `<table class="tbl"><thead><tr><th>Activité</th><th>Effectuées</th><th>Prévues</th><th class="opt-col" style="width:45%"></th></tr></thead><tbody>${rows.map(({ c, t }) => `<tr><td>${esc(c.icon)} <b>${esc(c.name)}</b></td><td class="n">${C.fmtDur(t.d)}</td><td class="n">${C.fmtDur(t.p)}</td><td class="opt-col">${meter(t.d / max * 100)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Aucune activité cette année-là.</p>'}</section></div>`;
+      <div class="stack"><div class="year">${minis}</div><section class="card"><h2>Mes heures effectuées dans l’année</h2>${rows.length ? `<table class="tbl"><thead><tr><th>Activité</th><th>Effectuées</th><th>Prévues</th><th class="opt-col" style="width:45%"></th></tr></thead><tbody>${rows.map(({ c, t }) => `<tr><td><div class="with-ico">${icoCat(c)}<b>${esc(c.name)}</b></div></td><td class="n">${C.fmtDur(t.d)}</td><td class="n">${C.fmtDur(t.p)}</td><td class="opt-col">${meter(t.d / max * 100)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Aucune activité cette année-là.</p>'}</section></div>`;
   }
 
   // ---------- Vue Objectifs ----------
@@ -374,13 +380,13 @@
       <section class="card"><h2>Mes projets</h2>${state.projects.length ? state.projects.map(p => {
         const { current, target, pct } = C.projectProgress(p), k = esc(p.id);
         const sub = p.bySteps ? (target ? `${current} étape${current > 1 ? 's' : ''} terminée${current > 1 ? 's' : ''} sur ${target}` : 'Ajoute une première étape') : target ? `${nf(current)} sur ${nf(target)} ${esc(p.unit)}` : `${nf(current)} ${esc(p.unit)}, montant visé à définir`;
-        return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(cat(p.cat).color)}">${esc(cat(p.cat).icon)}</span><span class="grow">${esc(p.name)}<br><span class="muted">${sub}</span></span>${p.bySteps ? '' : `<span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span>`}<button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}${p.bySteps ? stepList(p) : ''}</div>`;
+        return `<div class="goal"><div class="row">${icoCat(cat(p.cat))}<span class="grow">${esc(p.name)}<br><span class="muted">${sub}</span></span>${p.bySteps ? '' : `<span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span>`}<button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}${p.bySteps ? stepList(p) : ''}</div>`;
       }).join('') : '<p class="muted">Aucun projet pour l’instant.</p>'}</section>
-      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li><span class="grow"><b>${esc(h.icon)} ${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
-      <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2><button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button></div><ul class="plain">${series.map(a => `<li><span class="grow"><b>${esc(cat(a.cat).icon)} ${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
+      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li>${icoHabit(h)}<span class="grow"><b>${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
+      <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2><button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button></div><ul class="plain">${series.map(a => `<li>${icoCat(cat(a.cat))}<span class="grow"><b>${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
       <section class="card"><div class="card-head"><h2>Mes catégories et heures par semaine</h2><button class="btn btn-soft btn-sm" data-act="catEdit">+ Ajouter</button></div>${state.categories.map(c => {
         const x = hw[c.id] || { done: 0, doneGoal: 0 }, pct = c.goal ? Math.round(x.doneGoal / c.goal * 100) : 0;
-        return `<div class="goal"><div class="row"><span class="badge" style="--c:${color(c.color)}">${esc(c.icon)}</span><span class="grow">${esc(c.name)}<br><span class="muted">${c.goal ? `${C.fmtDur(x.doneGoal)} sur ${C.fmtDur(c.goal)} cette semaine` : x.done ? `${C.fmtDur(x.done)} cette semaine` : 'pas d’objectif chiffré'}</span></span><button class="btn btn-line btn-sm" data-act="catEdit" data-key="${esc(c.id)}" aria-label="Modifier ${esc(c.name)}">Modifier</button></div>${c.goal ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
+        return `<div class="goal"><div class="row">${icoCat(c)}<span class="grow">${esc(c.name)}<br><span class="muted">${c.goal ? `${C.fmtDur(x.doneGoal)} sur ${C.fmtDur(c.goal)} cette semaine` : x.done ? `${C.fmtDur(x.done)} cette semaine` : 'pas d’objectif chiffré'}</span></span><button class="btn btn-line btn-sm" data-act="catEdit" data-key="${esc(c.id)}" aria-label="Modifier ${esc(c.name)}">Modifier</button></div>${c.goal ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
       }).join('')}</section></div>`;
   }
   function stepList(p) {
@@ -454,7 +460,7 @@
     const days = recur && recur.days ? recur.days : [C.dow(o.date)];
     openDlg(`<form data-form="activity" class="stack" style="gap:16px" novalidate>${head(isNew ? 'Ajouter' : 'Modifier l’activité')}
       ${isNew ? `<fieldset><legend>Que veux-tu ajouter ?</legend><div class="pills">${Object.entries(TYPES).map(([k, t]) => `<label><input type="radio" name="type" value="${k}" ${k === (preset.type || 'tache') ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div></fieldset>` :
-      o.track ? `<div class="validate">${o.done ? `<b>✓ Validée, ${C.fmtDur(o.done.minutes)} effectuées</b><button type="button" class="btn btn-line btn-sm" data-act="minutes" data-key="${esc(o.key)}">Corriger la durée</button><button type="button" class="btn btn-line btn-sm" data-act="toggle" data-key="${esc(o.key)}">Annuler la validation</button>` : `<button type="button" class="btn btn-sm" data-act="toggle" data-key="${esc(o.key)}">✓ Valider cette séance</button><button type="button" class="btn btn-line btn-sm" data-act="postpone" data-key="${esc(o.key)}">Reporter</button>`}</div>` : ''}
+      o.track ? `<div class="validate">${o.done ? `<b>${OK}Validée, ${C.fmtDur(o.done.minutes)} effectuées</b><button type="button" class="btn btn-line btn-sm" data-act="minutes" data-key="${esc(o.key)}">Corriger la durée</button><button type="button" class="btn btn-line btn-sm" data-act="toggle" data-key="${esc(o.key)}">Annuler la validation</button>` : `<button type="button" class="btn btn-sm" data-act="toggle" data-key="${esc(o.key)}">✓ Valider cette séance</button><button type="button" class="btn btn-line btn-sm" data-act="postpone" data-key="${esc(o.key)}">Reporter</button>`}</div>` : ''}
       <label class="field"><span>Nom</span><input name="title" maxlength="120" value="${esc(o.title)}" autocomplete="off"></label>
       <div class="cols when"><label class="field"><span>Catégorie</span><select name="cat">${state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === o.cat ? 'selected' : ''}>${esc(c.icon)} ${esc(c.name)}</option>`).join('')}</select></label>
       <label class="field"><span>Date</span><input type="date" name="date" value="${o.date}"></label>
@@ -467,7 +473,7 @@
       <label class="field"><span>Contenu à travailler, notes</span><textarea name="detail" rows="2" maxlength="600">${esc(o.detail)}</textarea></label>
       <div class="stack" style="gap:10px"><label class="opt"><input type="checkbox" class="check" name="track" ${o.track ? 'checked' : ''}><span>À cocher, compte dans mon bilan</span></label>
       <label class="opt"><input type="checkbox" class="check" name="goal" ${o.goal ? 'checked' : ''}><span>Compte dans l’objectif d’heures de la catégorie</span></label>
-      <label class="opt"><input type="checkbox" class="check" name="milestone" ${o.milestone ? 'checked' : ''}><span>Échéance ou événement important ★</span></label></div>
+      <label class="opt"><input type="checkbox" class="check" name="milestone" ${o.milestone ? 'checked' : ''}><span>Échéance ou événement important ${STAR}</span></label></div>
       <p class="err" role="alert" hidden></p>
       <div class="actions">${isNew ? '' : '<button type="button" class="btn btn-danger left" data-act="delete">Supprimer</button>'}<button type="button" class="btn btn-line" data-act="close">Annuler</button><button class="btn">${isNew ? 'Ajouter' : 'Enregistrer'}</button></div></form>`);
     syncEditor();
@@ -605,7 +611,7 @@
     const byDay = [...new Set(l.map(o => o.date))];
     openDlg(`<form data-form="sort" class="stack" style="gap:14px">${head('Faire le tri')}
       <div class="card-head" style="margin:0"><p>Coche les tâches concernées, puis choisis quoi en faire. Les autres ne bougent pas.</p><button type="button" class="btn btn-soft btn-sm" data-act="selectAll">Tout cocher</button></div>
-      ${byDay.map(d => `<fieldset><legend>${long(d)}</legend>${l.filter(o => o.date === d).map(o => `<label class="opt" style="padding:7px 0"><input type="checkbox" class="check" name="k" value="${esc(o.key)}"><span><b>${esc(cat(o.cat).icon)} ${esc(o.title)}</b> <span class="muted">${C.fmtDur(o.dur)}</span></span></label>`).join('')}</fieldset>`).join('')}
+      ${byDay.map(d => `<fieldset><legend>${long(d)}</legend>${l.filter(o => o.date === d).map(o => `<label class="opt" style="padding:7px 0"><input type="checkbox" class="check" name="k" value="${esc(o.key)}"><span><b>${icoCat(cat(o.cat), 'in')}${esc(o.title)}</b> <span class="muted">${C.fmtDur(o.dur)}</span></span></label>`).join('')}</fieldset>`).join('')}
       <div class="actions sticky"><button type="button" class="btn btn-danger" data-act="sortDrop">Supprimer</button><button class="btn btn-soft" value="later">Reporter</button><button class="btn" value="done">Je les ai faites</button></div></form>`);
     syncSort();
   }
@@ -726,7 +732,7 @@
   }
   function dayDialog(d) {
     const l = occs(d);
-    openDlg(`${head(long(d))}${l.length ? `<ul class="plain">${l.map(o => `<li>${o.track ? `<input type="checkbox" class="check" data-act="toggle" data-key="${esc(o.key)}" data-day="${d}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}">` : '<span style="width:26px"></span>'}<span class="grow ${o.done ? 'is-done' : ''}"><button class="link t" data-act="open" data-key="${esc(o.key)}">${o.milestone ? '★ ' : ''}${esc(cat(o.cat).icon)} ${esc(o.title)}</button><br><span class="muted">${times(o)}${o.track ? ', ' + PRIO[o.priority].name.toLowerCase() : ''}</span></span></li>`).join('')}</ul>` : '<p class="muted">Rien de prévu ce jour-là.</p>'}
+    openDlg(`${head(long(d))}${l.length ? `<ul class="plain">${l.map(o => `<li>${o.track ? `<input type="checkbox" class="check" data-act="toggle" data-key="${esc(o.key)}" data-day="${d}" ${o.done ? 'checked' : ''} aria-label="Terminée : ${esc(o.title)}">` : '<span style="width:26px"></span>'}<span class="grow ${o.done ? 'is-done' : ''}"><button class="link t" data-act="open" data-key="${esc(o.key)}">${o.milestone ? STAR : ''}${icoCat(cat(o.cat), 'in')}${esc(o.title)}</button><br><span class="muted">${times(o)}${o.track ? ', ' + PRIO[o.priority].name.toLowerCase() : ''}</span></span></li>`).join('')}</ul>` : '<p class="muted">Rien de prévu ce jour-là.</p>'}
       <div class="actions"><button class="btn btn-soft" data-act="new" data-date="${d}">+ Ajouter ce jour-là</button><button class="btn" data-act="goDay" data-arg="${d}">Ouvrir la journée</button></div>`);
   }
   function settings() {
