@@ -5,7 +5,7 @@ const C = require('../js/core.js');
 const Seed = require('../js/seed.js');
 
 const MON = '2027-01-04', SUN = '2027-01-10';
-const empty = () => Object.assign(Seed.create(MON), { activities: [] });
+const empty = () => Object.assign(Seed.ancien(MON), { activities: [] });
 const weekly = (days, extra) => Object.assign({ title: 'Anglais', cat: 'anglais', priority: 'important', date: MON, start: '14:00', dur: 60,
   recur: { freq: 'weekly', days, every: 1, until: null } }, extra);
 const dates = (s, a = MON, b = '2027-01-31') => C.occurrences(s, a, b).map(o => o.date.slice(5));
@@ -98,13 +98,13 @@ test('récurrence mensuelle le 31', () => {
 });
 
 test('une séance seulement programmée ne compte jamais comme faite', () => {
-  const s = Seed.create(MON);
+  const s = Seed.ancien(MON);
   const r = C.computeReview(s, MON, '2027-02-01');
   assert.equal(r.done, 0); assert.equal(r.tasksDone, 0); assert.ok(r.planned > 0);
 });
 
 test('bilan : 2 h 30 sur 3 h = 83 %, l’examen ne gonfle pas l’objectif', () => {
-  const s = Seed.create(MON);
+  const s = Seed.ancien(MON);
   const e = C.occurrences(s, MON, SUN).filter(o => o.cat === 'anglais' && o.track);
   const pc = e.filter(o => o.goal);
   assert.equal(pc.reduce((n, o) => n + o.dur, 0), 180);
@@ -162,9 +162,22 @@ test('calories : total issu des repas', () => {
 });
 
 test('planning de départ : aucun chevauchement', () => {
-  const s = Seed.create(MON);
+  const s = Seed.ancien(MON);
   for (const d of C.range(MON, SUN)) {
     const o = C.occurrences(s, d, d);
     for (let i = 1; i < o.length; i++) assert.ok(C.toMin(o[i - 1].start) + o[i - 1].dur <= C.toMin(o[i].start), d + ' ' + o[i].title);
   }
+});
+
+test('nouvel utilisateur : planning vide, bilan et statistiques sans erreur', () => {
+  const s = Seed.create(MON);
+  assert.deepEqual([s.activities, s.habits, s.projects], [[], [], []]); assert.equal(s.name, ''); assert.ok(s.categories.length);
+  assert.deepEqual(Object.keys(s).sort(), Object.keys(Seed.ancien(MON)).sort());
+  C.archiveReviews(s, '2027-01-18'); assert.deepEqual(C.occurrences(s, MON, '2027-02-28'), []);
+});
+
+test('style : seules les catégories non personnalisées changent', () => {
+  const s = Seed.create(MON), perso = () => s.categories.find(c => c.id === 'perso');
+  s.sexe = 'm'; Seed.accorde(s); assert.equal(perso().icon, '🏡'); s.sexe = 'f'; Seed.accorde(s); assert.equal(perso().icon, '🌸');
+  perso().icon = '🎸'; s.sexe = 'm'; Seed.accorde(s); assert.equal(perso().icon, '🎸');
 });

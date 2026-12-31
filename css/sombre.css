@@ -1,0 +1,39 @@
+/* Mode sombre du style d'origine : une nuit prune et rose. Les rôles s'inversent : le rose domine, le turquoise ponctue. */
+[data-theme=sombre]:not([data-style=garcon]) {
+  color-scheme: dark;
+  --teal: #FF9EC6; --teal-deep: #FFD9E9; --teal-bright: #FFC2DB; --on-teal: #3D0D2A;
+  --turq: #542361; --aqua: #42274F; --aqua-soft: #35203F; --aqua-2: #573468;
+  --page: #1B1022; --card: #291932; --surf: #35203F; --ink: #FCF1F9; --on-ink: #291932; --ink-2: #CDB3CF; --line: #4A2F56;
+  --rose: #8FE6E4; --on-rose: #0B3437; --rose-hover: #B2F0EE; --rose-soft: #35203F; --rose-deep: #FFA9A3; --rose-line: #6B4379; --rose-line-2: #9C5B6B;
+  --on-top: #FFEFF7; --top-hover: rgba(255, 255, 255, .15);
+  --out: #221429; --mini: #35203F; --h1: #54305F; --h2: #8E4180; --h3: #FF9EC6;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px rgba(10, 2, 14, .3);
+}
+[data-theme=sombre]:not([data-style=garcon]) .brand b { color: #FFB8D5; }
+[data-theme=sombre]:not([data-style=garcon]) .hello h1 { color: #FFB8D5; }
+/* la nuit : lune et étoiles entre la progression du jour et la suite ; sur petit écran, le dégradé seul */
+[data-theme=sombre]:not([data-style=garcon]) .hero { color: #fff; border: 1px solid #7C3F80;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http%3A//www.w3.org/2000/svg' viewBox='0 0 220 150'%3E%3Cpath d='M150 38a30 30 0 1 0 27 43 24 24 0 0 1-27-43z' fill='%23FFD3E4'/%3E%3Cpath transform='translate(60 44) scale(9)' fill='%23fff' opacity='1' d='M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1z'/%3E%3Cpath transform='translate(98 108) scale(6)' fill='%238FE6E4' opacity='1' d='M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1z'/%3E%3Cpath transform='translate(196 34) scale(7)' fill='%23FFB8D5' opacity='1' d='M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1z'/%3E%3Cpath transform='translate(24 92) scale(4.5)' fill='%23FFD3E4' opacity='0.9' d='M0-1Q.12-.12 1 0 .12.12 0 1-.12.12-1 0-.12-.12 0-1z'/%3E%3Ccircle cx='38' cy='22' r='1.4' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='92' cy='24' r='1.1' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='74' cy='76' r='1.3' fill='%23fff' opacity='0.7'/%3E%3Ccircle cx='46' cy='128' r='1.2' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='200' cy='112' r='1.5' fill='%23fff' opacity='0.8'/%3E%3Ccircle cx='178' cy='136' r='1' fill='%23fff' opacity='0.6'/%3E%3Ccircle cx='10' cy='50' r='1' fill='%23fff' opacity='0.5'/%3E%3Ccircle cx='120' cy='134' r='1.1' fill='%23fff' opacity='0.6'/%3E%3C/svg%3E") no-repeat 47% center / auto 92%, linear-gradient(115deg, #47205F 0%, #712C6C 55%, #A1426F 100%); }
+[data-theme=sombre]:not([data-style=garcon]) .ring .bg { stroke: rgba(255, 255, 255, .2); }
+[data-theme=sombre]:not([data-style=garcon]) .ring .fg { stroke: #FFB8D5; }
+[data-theme=sombre]:not([data-style=garcon]) .next { background: #2B1836; }
+[data-theme=sombre]:not([data-style=garcon]) .week-row > :first-child { background: var(--card); }
+[data-theme=sombre]:not([data-style=garcon]) .habit .meter { background: #4F3160; }
+[data-theme=sombre]:not([data-style=garcon]) .seg button[aria-pressed="true"] { background: var(--teal); color: var(--on-teal); }
+[data-theme=sombre]:not([data-style=garcon]) :is(.blk, .wrow) { border-color: color-mix(in srgb, var(--c) 65%, #291932); background: color-mix(in srgb, var(--c) 36%, #291932); color: color-mix(in srgb, var(--c) 16%, #fff); }
+[data-theme=sombre]:not([data-style=garcon]) .p-fixe { background: color-mix(in srgb, var(--c) 82%, #1B1022) !important; }
+[data-theme=sombre]:not([data-style=garcon]) .p-facultatif { background: var(--card) !important; border-color: color-mix(in srgb, var(--c) 65%, #fff) !important; }
+[data-theme=sombre]:not([data-style=garcon]) .untracked { background: var(--aqua-soft) !important; color: #DCC8DE; }
+[data-theme=sombre]:not([data-style=garcon]) .blk .ico, [data-theme=sombre]:not([data-style=garcon]) .wrow .ico { background: rgba(255, 255, 255, .93); }
+[data-theme=sombre]:not([data-style=garcon]) .legend .l-fixe { background: #A77BD0; border-color: #A77BD0; }
+[data-theme=sombre]:not([data-style=garcon]) .legend .l-important { background: #573468; border-color: #A77BD0; }
+[data-theme=sombre]:not([data-style=garcon]) .legend .l-facultatif { border-color: #A77BD0; }
+[data-theme=sombre]:not([data-style=garcon]) .tabs button[aria-current] { background: #FFB8D5; color: #3D0D2A; }
+[data-theme=sombre]:not([data-style=garcon]) dialog { border: 1px solid var(--line); }
+[data-theme=sombre]:not([data-style=garcon]) dialog::backdrop { background: rgba(14, 5, 19, .74); }
+[data-theme=sombre]:not([data-style=garcon]) ::placeholder { color: #B196B5; opacity: 1; }
+[data-theme=sombre]:not([data-style=garcon]) #toast button { color: #A3245F; }
+[data-theme=sombre]:not([data-style=garcon]) select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23FF9EC6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important; }
+@media (max-width: 960px) { [data-theme=sombre]:not([data-style=garcon]) .tabs { background: #291932; } }
+@media (max-width: 620px) { [data-theme=sombre]:not([data-style=garcon]) .cell .blk { background: color-mix(in srgb, var(--c) 80%, #fff) !important; border: 0; } }
+@media (max-width: 1000px) { [data-theme=sombre]:not([data-style=garcon]) .hero { background: linear-gradient(115deg, #47205F 0%, #712C6C 55%, #A1426F 100%); } }

@@ -2,10 +2,10 @@
    VERSION change à chaque publication (vérifié par tests/sw.test.js) : le navigateur télécharge alors
    la nouvelle version complète en arrière-plan, puis l'utilise à l'ouverture suivante.
    Les données saisies ne passent pas par ici : elles restent dans le localStorage. */
-const VERSION = '25ea09a061';
+const VERSION = '1d962bc666';
 const CACHE = 'planning-' + VERSION;
-const FILES = ['./', 'index.html', 'css/style.css', 'js/core.js', 'js/planner.js', 'js/calendar.js', 'js/seed.js', 'js/app.js', 'manifest.webmanifest',
-  'fonts/nunito-latin-wght-normal.woff2', 'fonts/dancing-script-latin-wght-normal.woff2',
+const FILES = ['./', 'index.html', 'css/style.css', 'css/sombre.css', 'css/garcon.css', 'js/core.js', 'js/planner.js', 'js/calendar.js', 'js/seed.js', 'js/app.js', 'manifest.webmanifest',
+  'fonts/barlow-condensed-latin-800-italic.woff2', 'fonts/nunito-latin-wght-normal.woff2', 'fonts/dancing-script-latin-wght-normal.woff2',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f =>
   fetch(f + '?v=' + VERSION, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(f + ' : ' + r.status); return c.put(f, r); })))).then(() => self.skipWaiting())));

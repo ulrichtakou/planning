@@ -21,7 +21,9 @@ function un(name, viewport, fn, moteur) {
       p.setDefaultTimeout(4000);
       p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
       await p.clock.install({ time: new Date('2027-01-04T09:30:00') });
-      await p.goto(s.url);
+      await p.goto(s.url); await p.check('.hello [value=f]'); await p.fill('.hello [name=name]', 'Léa'); await p.click('.hello button'); // écran d'accueil
+      // les parcours partent d'une semaine déjà remplie
+      await p.evaluate(() => { const x = Seed.ancien('2027-01-04'); x.name = 'Léa'; localStorage.planning_v1 = JSON.stringify(x); }); await p.reload();
       const h = { p, assert, captures, moteur,
         st: () => p.evaluate(() => JSON.parse(localStorage.planning_v1)),
         shot: (n, full = true) => p.screenshot({ path: path.join(captures, n + '.png'), fullPage: full }),

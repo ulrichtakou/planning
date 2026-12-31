@@ -1,0 +1,166 @@
+/* Style « garçon » : un tableau de match. Chargé après style.css, il ne s'applique que si <html data-style="garcon">. */
+@font-face { font-family: "Barlow Condensed"; src: url("../fonts/barlow-condensed-latin-800-italic.woff2") format("woff2"); font-weight: 800; font-style: italic; font-display: swap; }
+
+[data-style=garcon] {
+  color-scheme: dark;
+  --volt: #C9F23B; --feu: #FF7650; --nuit: #0C1016;
+  --vif: var(--volt); --base: #161C26; --bord: #46566E; /* accent en texte, fond des activités, bord des boutons */
+  --teal: var(--volt); --teal-deep: #E6EDF7; --teal-bright: #DDFB73; --on-teal: #10150A;
+  --turq: #0C1016; --aqua: #242E3D; --aqua-soft: #1D2531; --aqua-2: #303D50;
+  --page: #0C1016; --card: #161C26; --surf: #1D2531; --ink: #EEF3FA; --on-ink: #0C1016; --ink-2: #9FADC1; --line: #2A3546;
+  --rose: var(--volt); --on-rose: #10150A; --rose-hover: #DDFB73; --rose-soft: #1D2531; --rose-deep: var(--feu); --rose-line: #3A485D; --rose-line-2: var(--feu);
+  --on-top: #FFFFFF; --top-hover: rgba(255, 255, 255, .1);
+  --out: #10151D; --mini: #1D2531; --h1: #34441B; --h2: #5A7520; --h3: #C9F23B;
+  --sport: 800 italic 1em/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  --titre: italic 800 2.25rem/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+  --pill: 4px; --r: 8px;
+  --shadow: none;
+}
+/* Mode clair : en-tête noir, tableau de score jaune fluo, texte et boutons noirs. */
+[data-style=garcon][data-theme=clair] {
+  color-scheme: light;
+  --feu: #C2370F; --vif: #10151D; --base: #FFFFFF; --bord: #AEB9C8;
+  --teal: #10151D; --teal-deep: #10151D; --teal-bright: #7E9E0C; --on-teal: #C9F23B;
+  --aqua: #E1E6ED; --aqua-soft: #F0F3F7; --aqua-2: #D0D8E2;
+  --page: #ECEFF4; --card: #FFFFFF; --surf: #FFFFFF; --ink: #10151D; --on-ink: #FFFFFF; --ink-2: #4D596A; --line: #D5DCE6;
+  --rose-soft: #FFFFFF; --rose-line: #D5DCE6;
+  --out: #E9EDF2; --mini: #EDF1F6; --h1: #E0F0A6; --h2: #B3DB2B; --h3: #10151D;
+}
+[data-style=garcon] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+/* ---- Titres ---- */
+[data-style=garcon] :is(h1, h2, .group > h3, .hero strong, .dlg-head h2) { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-style: italic; font-weight: 800; text-transform: uppercase; letter-spacing: .005em; line-height: 1.05; }
+[data-style=garcon] h1 { font-size: 2.375rem; }
+[data-style=garcon] h2, [data-style=garcon] .dlg-head h2 { font-size: 1.5rem; }
+[data-style=garcon] .group > h3 { font-size: 1.1875rem; color: var(--vif); }
+[data-style=garcon] .group > h3 span { font: 500 .8125rem/1.3 system-ui, sans-serif; text-transform: none; }
+
+/* ---- En-tête : nom de maillot et bande de vitesse ---- */
+[data-style=garcon] .top { border-bottom: 1px solid var(--line); }
+[data-style=garcon] .top::after { height: 6px; top: calc(100% - 3px); background: repeating-linear-gradient(-55deg, var(--volt) 0 14px, transparent 14px 20px) 0 0 / 260px 100% no-repeat; }
+[data-style=garcon] .brand b { color: #fff; text-transform: uppercase; padding-right: 4px; }
+[data-style=garcon] .brand b.long { font-size: 1.625rem; }
+[data-style=garcon] .tabs button { display: inline-flex; align-items: center; gap: 8px; }
+[data-style=garcon] .tabs button[aria-current] { background: #242E3D; color: var(--volt); }
+.tabs svg { width: 20px; height: 20px; flex: none; }
+
+/* ---- Boutons en biais ---- */
+[data-style=garcon] .btn { --b: var(--teal); --l: transparent; position: relative; isolation: isolate; background: none; border-color: transparent; color: var(--on-teal); }
+[data-style=garcon] .btn::before { content: ""; position: absolute; inset: -1.5px; z-index: -1; transform: skewX(-10deg); border-radius: 4px; border: 1.5px solid var(--l); background: var(--b); }
+[data-style=garcon] .btn:hover { --b: var(--btn-h, #DDFB73); }
+[data-style=garcon] .btn-light, [data-style=garcon] .btn-light:hover { --b: var(--volt); color: #10150A; }
+[data-style=garcon] .btn-soft { --b: var(--aqua); color: var(--ink); }
+[data-style=garcon] .btn-line { --b: transparent; --l: var(--bord); color: var(--ink); }
+[data-style=garcon] :is(.btn-soft, .btn-line):hover { --b: var(--aqua-2); }
+[data-style=garcon] .btn-danger { --b: transparent; --l: var(--feu); color: var(--feu); }
+[data-style=garcon] .btn-danger:hover { --b: color-mix(in srgb, var(--feu) 18%, var(--card)); }
+[data-style=garcon] .check { border-radius: 4px; border-color: #6B7D98; }
+[data-style=garcon] .check:checked { border-color: var(--teal); }
+[data-style=garcon] .pm button { border-radius: 4px; background: var(--aqua-2); }
+[data-style=garcon] .link { color: var(--vif); }
+
+/* ---- Tableau de score ---- */
+[data-style=garcon] .hero { border-radius: 8px; border: 1px solid var(--line); padding: 18px 28px; gap: 32px;
+  background: linear-gradient(-62deg, transparent 0 58%, rgba(201, 242, 59, .09) 58% 64%, transparent 64% 67%, rgba(201, 242, 59, .05) 67% 70%, transparent 70%), var(--card); }
+.score { font: italic 800 7.5rem/.8 "Barlow Condensed", "Arial Narrow", sans-serif; display: flex; align-items: baseline; padding: 10px 8px 6px 0; font-variant-numeric: tabular-nums; }
+.score b { color: var(--volt); font-weight: 800; }
+.score span { color: var(--ink-2); font-size: .55em; }
+.score span::before { content: "/"; margin: 0 .06em 0 .1em; }
+.segs { display: flex; gap: 5px; margin-top: 12px; max-width: 340px; }
+.segs i { flex: 1; height: 10px; transform: skewX(-20deg); background: var(--aqua-2); border-radius: 2px; }
+.segs .on { background: var(--volt); }
+[data-style=garcon] .hero strong { font-size: 1.625rem; }
+[data-style=garcon] .next { border-radius: 6px; border-left: 4px solid var(--volt); }
+
+/* ---- Activités : fond sombre, tranche de couleur ---- */
+[data-style=garcon] :is(.blk, .wrow) { border: 0; border-left: 4px solid var(--c); border-radius: 4px; background: color-mix(in srgb, var(--c) 27%, var(--base)); color: color-mix(in srgb, var(--c) 22%, var(--texte, #fff)); }
+[data-style=garcon] .p-fixe { background: color-mix(in srgb, var(--c) 68%, #0C1016) !important; border-color: color-mix(in srgb, var(--c) 55%, #fff) !important; }
+[data-style=garcon] .p-facultatif { background: repeating-linear-gradient(-55deg, color-mix(in srgb, var(--c) 20%, var(--base)) 0 8px, var(--base) 8px 16px) !important; border-style: solid !important; }
+[data-style=garcon] .untracked { background: var(--aqua-soft) !important; border-color: color-mix(in srgb, var(--c) 45%, var(--aqua-soft)) !important; color: var(--ink-2); }
+[data-style=garcon] .slot { border-radius: 4px; color: var(--vif); }
+[data-style=garcon] .legend i:not(.sw) { border-radius: 2px; border: 0; border-left: 4px solid #8FA3C0; }
+[data-style=garcon] .legend .l-fixe { background: #5B6F8F; }
+[data-style=garcon] .legend .l-important { background: var(--aqua-2); }
+[data-style=garcon] .legend .l-facultatif { background: repeating-linear-gradient(-55deg, #33405400 0 3px, #46566E 3px 6px); }
+
+/* ---- Emoji : des écussons clairs, pour rester lisibles sur le fond sombre ---- */
+[data-style=garcon] .ico { border-radius: 6px; background: color-mix(in srgb, var(--c) 26%, #fff); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 75%, #fff); }
+[data-style=garcon] .ico.in { border-radius: 4px; box-shadow: none; }
+
+/* ---- Chiffres et cartes ---- */
+[data-style=garcon] :is(.stat b, .habit .val, .wh b, .cell .d, .pct .num) { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-style: italic; font-weight: 800; }
+[data-style=garcon] .stat b { font-size: 2.25rem; color: var(--vif); }
+[data-style=garcon] .habit .val { font-size: 1.75rem; line-height: 1.1; }
+[data-style=garcon] .habit .val small { font: 600 .8125rem/1 system-ui, sans-serif; }
+[data-style=garcon] .wh b { font-size: 1.625rem; }
+[data-style=garcon] .wh.today b { border-radius: 4px; transform: skewX(-10deg); color: var(--on-teal); }
+[data-style=garcon] .cell .d { font-size: 1.1875rem; }
+[data-style=garcon] .cell.today .d { border-radius: 4px; }
+[data-style=garcon] .pct .num { font-size: 1.25rem; }
+[data-style=garcon] :is(.habit, .stat, .seg button) { border-radius: 6px; }
+[data-style=garcon] .meter { height: 8px; border-radius: 2px; transform: skewX(-20deg); }
+[data-style=garcon] .meter i { border-radius: 0; }
+[data-style=garcon] .notice { border-left: 4px solid var(--feu); }
+[data-style=garcon] .tag { border-radius: 3px; }
+[data-style=garcon] dialog { border-radius: 10px; border: 1px solid var(--line); }
+[data-style=garcon] dialog::backdrop { background: rgba(4, 6, 10, .75); }
+[data-style=garcon] :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { border-radius: 6px; }
+[data-style=garcon] ::placeholder { color: #8391A6; opacity: 1; }
+[data-style=garcon] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23C9F23B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important; }
+[data-style=garcon] #toast div { border-radius: 6px; }
+[data-style=garcon] #toast button { color: #3F5200; }
+
+/* ---- Mode clair : ce qui ne tient pas dans une variable ---- */
+[data-style=garcon][data-theme=clair] { --texte: #10151D; --btn-h: #2A3546; }
+[data-style=garcon][data-theme=clair] :is(.blk, .wrow) { background: color-mix(in srgb, var(--c) 19%, #fff); color: color-mix(in srgb, var(--c) 35%, #10151D); }
+[data-style=garcon][data-theme=clair] .p-fixe { background: color-mix(in srgb, var(--c) 70%, #0C1016) !important; border-color: #10151D !important; }
+[data-style=garcon][data-theme=clair] .top { border-color: #10151D; }
+[data-style=garcon][data-theme=clair] .hero { --ink-2: #2E3A10; border-color: transparent; color: #10151D; background: linear-gradient(-62deg, transparent 0 58%, rgba(16, 21, 29, .09) 58% 64%, transparent 64% 67%, rgba(16, 21, 29, .06) 67% 70%, transparent 70%), var(--volt); }
+[data-style=garcon][data-theme=clair] .score b { color: #10151D; }
+[data-style=garcon][data-theme=clair] .segs i { background: rgba(16, 21, 29, .18); }
+[data-style=garcon][data-theme=clair] .segs .on { background: #10151D; }
+[data-style=garcon][data-theme=clair] .next { --ink-2: #4D596A; border-left-color: #10151D; }
+[data-style=garcon][data-theme=clair] .group > h3 { width: fit-content; }
+[data-style=garcon][data-theme=clair] :is(.stat, .habit) { box-shadow: inset 0 0 0 1px var(--line); }
+[data-style=garcon][data-theme=clair] #toast button { color: var(--volt); }
+[data-style=garcon][data-theme=clair] ::placeholder { color: #667386; }
+[data-style=garcon][data-theme=clair] .check { border-color: #56647A; }
+[data-style=garcon][data-theme=clair] .ico { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--c) 70%, #fff); }
+[data-style=garcon][data-theme=clair] .ico.in { box-shadow: none; }
+[data-style=garcon][data-theme=clair] dialog::backdrop { background: rgba(12, 16, 22, .55); }
+[data-style=garcon][data-theme=clair] select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%2310151D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") !important; }
+[data-style=garcon][data-theme=clair] .hello h1 { color: #10151D; }
+
+/* ---- Accueil ---- */
+[data-style=garcon] .accueil { background: linear-gradient(-62deg, transparent 0 22%, var(--volt) 22% 34%, transparent 34% 37%, var(--volt) 37% 40%, transparent 40%), var(--nuit); background-attachment: fixed; }
+[data-style=garcon] .hello { border-radius: 10px; background: var(--card); border: 1px solid var(--line); }
+[data-style=garcon] .hello h1 { font-size: 3.25rem; color: #fff; }
+
+[data-style=garcon] .week-row > :first-child { background: var(--card); }
+[data-style=garcon] .habit .meter { background: var(--aqua-2); }
+[data-style=garcon] .seg button[aria-pressed="true"] { background: var(--teal); color: var(--on-teal); box-shadow: none; }
+
+/* menu du bas sur téléphone : icône au-dessus du nom */
+@media (max-width: 960px) {
+  [data-style=garcon] .tabs { background: #10151D; border-color: #2A3546; }
+  [data-style=garcon] .tabs button { color: #9FADC1; }
+  [data-style=garcon] .tabs button[aria-current] { color: var(--volt); }
+  [data-style=garcon] .tabs button { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; padding: 6px 2px; font-size: .75rem; }
+  [data-style=garcon] .tabs button[aria-current] { background: none; box-shadow: inset 0 3px 0 var(--volt); border-radius: 0; }
+  .tabs svg { width: 22px; height: 22px; }
+}
+@media (max-height: 600px) {
+  [data-style=garcon] .hello { gap: 10px; padding: 16px 20px; }
+  [data-style=garcon] .hello h1 { font-size: 2.5rem; }
+  [data-style=garcon] .hello svg { width: 48px; height: 48px; }
+}
+@media (max-width: 900px) {
+  [data-style=garcon] h1 { font-size: 2rem; }
+}
+@media (max-width: 620px) {
+  [data-style=garcon] .hero { padding: 16px; gap: 14px 16px; }
+  .score { font-size: 5.5rem; }
+  [data-style=garcon] .hero strong { font-size: 1.375rem; }
+  [data-style=garcon] h1 { font-size: 1.875rem; }
+  [data-style=garcon] .cell .blk { background: var(--c) !important; border: 0; border-radius: 2px; }
+}

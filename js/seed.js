@@ -1,11 +1,39 @@
-/* Contenu de départ. Tout est modifiable depuis l'application ;
-   ce fichier n'est lu qu'au tout premier lancement (ou après une remise à zéro). */
+/* Contenu de départ. create : planning vide, au premier lancement ou après une remise à zéro.
+   ancien : modèle rempli des premières versions, gardé pour relire leurs données et pour les tests ;
+   il n'est jamais proposé à un nouvel utilisateur. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./core.js'));
   else root.Seed = factory(root.Core);
 })(typeof self !== 'undefined' ? self : this, function (Core) {
   'use strict';
 
+  // Quelques catégories générales, nécessaires pour ranger la première activité.
+  const base = [
+    { id: 'travail', name: 'Travail', icon: '💼', color: '#5B7083', goal: 0 },
+    { id: 'etudes', name: 'Études', icon: '🎓', color: '#7A6FDB', goal: 0 },
+    { id: 'projets', name: 'Projets', icon: '💡', color: '#D4528F', goal: 0 },
+    { id: 'sport', name: 'Sport & santé', icon: '🌿', color: '#3C9D6B', goal: 0 },
+    { id: 'alimentation', name: 'Alimentation', icon: '🥗', color: '#7FA63A', goal: 0 },
+    { id: 'perso', name: 'Vie personnelle', icon: '🌸', color: '#C76BB0', goal: 0 },
+    { id: 'libre', name: 'Temps libre', icon: '☁️', color: '#6FB7C4', goal: 0 }
+  ];
+  const create = today => ({ version: 3, name: '', sexe: '', theme: '', firstDate: today, fixedChecked: true, categories: Core.clone(base),
+    activities: [], done: {}, postponed: [], dropped: [], reviews: {}, habits: [], logs: {}, meals: {}, projects: [] });
+
+  // Catégories de départ dont l'emoji ou la couleur suit le style choisi : [fille, garçon].
+  // Une catégorie déjà personnalisée n'est jamais modifiée.
+  const ACCORD = {
+    perso: [{ icon: '🌸', color: '#C76BB0' }, { icon: '🏡', color: '#3E8E9C' }],
+    projets: [{ icon: '💡', color: '#D4528F' }, { icon: '💡', color: '#E0772B' }]
+  };
+  function accorde(state) {
+    for (const c of state.categories) {
+      const l = ACCORD[c.id], g = state.sexe === 'm';
+      if (l && l.some(x => x.icon === c.icon && x.color === c.color)) Object.assign(c, l[g ? 1 : 0]);
+    }
+  }
+
+  // ---------- Ancien modèle ----------
   // goal = objectif hebdomadaire en minutes (0 = pas d'objectif chiffré)
   const categories = [
     { id: 'anglais', name: 'Anglais', icon: '💬', color: '#0FA3B1', goal: 180 },
@@ -59,10 +87,10 @@
     ['Temps libre', 'libre', O, [3, 4, 5, 6], '20:30', '22:00', { track: false }]
   ];
 
-  function create(today) {
+  function ancien(today) {
     const state = {
       version: 3,
-      name: '', // demandé au premier lancement
+      name: '', sexe: '', theme: '', // demandés au premier lancement
       firstDate: today,
       fixedChecked: false,
       categories: Core.clone(categories),
@@ -88,5 +116,5 @@
     }
     return state;
   }
-  return { create };
+  return { create, ancien, accorde };
 });

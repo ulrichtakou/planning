@@ -27,7 +27,7 @@ for (const [name, fixed] of Object.entries(CASES)) test('organisation : ' + name
   if (name === 'provisoire' || name === 'aucun horaire') { assert.deepEqual(r.unplaced, []); assert.ok(Math.max(...Object.values(r.load)) <= 480); }
 });
 test('appliquer : passé, validations et activités personnelles conservés, pas de doublon', () => {
-  const s = Seed.create('2026-12-28');
+  const s = Seed.ancien('2026-12-28');
   const mine = C.addActivity(s, { title: 'Danse', cat: 'sport', date: MON, start: '18:00', dur: 60, recur: { freq: 'weekly', days: [2], every: 1, until: null } });
   const past = C.occurrences(s, '2026-12-28', '2027-01-03');
   C.setDone(s, past.find(o => o.track).key, true);
@@ -47,23 +47,23 @@ test('appliquer : passé, validations et activités personnelles conservés, pas
   assert.equal(C.occurrences(s, MON, SUN).length, w.length); assert.ok(s.activities.length <= n + 1);
 });
 test('appliquer en cours de journée : rien n’est créé en retard, le fait du jour reste', () => {
-  const s = Seed.create(MON), rows = P.fixedRows(s, MON).map(P.asRow); rows[0].start = '08:45';
+  const s = Seed.ancien(MON), rows = P.fixedRows(s, MON).map(P.asRow); rows[0].start = '08:45';
   P.apply(s, rows, P.propose(s, rows, MON), MON, 15 * 60);
   assert.ok(C.occurrences(s, MON, MON).every(o => C.toMin(o.start) >= 900));
-  const t = Seed.create(MON); const k = C.occurrences(t, MON, MON).find(o => o.track); C.setDone(t, k.key, true);
+  const t = Seed.ancien(MON); const k = C.occurrences(t, MON, MON).find(o => o.track); C.setDone(t, k.key, true);
   const r2 = P.fixedRows(t, MON).map(P.asRow); r2[0].start = '08:45';
   assert.equal(P.apply(t, r2, P.propose(t, r2, MON), MON, 900), '2027-01-05');
   assert.equal(C.occurrences(t, MON, MON).filter(o => o.done).length, 1);
 });
 test('répartition des tâches en retard sur les jours les moins chargés', () => {
-  const s = Object.assign(Seed.create(MON), { activities: [] });
+  const s = Object.assign(Seed.ancien(MON), { activities: [] });
   for (const h of ['09:00', '11:00', '14:00']) C.addActivity(s, { title: 'T' + h, date: MON, start: h, dur: 60 });
   C.spread(s, C.occurrences(s, MON, MON).map(o => o.key), '2027-01-05', 600);
   assert.equal(new Set(C.occurrences(s, '2027-01-05', '2027-01-11').map(o => o.date)).size, 3);
   assert.equal(s.postponed.length, 3);
 });
 test('un maximum (calories) n’est jamais présenté comme « réussi »', () => {
-  const s = Seed.create(MON), k = s.habits.find(h => h.id === 'kcal');
+  const s = Seed.ancien(MON), k = s.habits.find(h => h.id === 'kcal');
   s.meals[MON] = [{ id: 1, kcal: 300 }];
   assert.equal(C.habitMet(k, 300), false); assert.equal(C.habitStats(s, k, MON, SUN).met, 0);
 });

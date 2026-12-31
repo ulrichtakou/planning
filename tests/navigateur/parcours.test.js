@@ -53,7 +53,7 @@ page('doigt, export et import', {width:390,height:844}, async ({ p, assert, st, 
  const a=(await st()).activities.find(a=>a.title==='Anglais sur ordinateur'); assert.equal(Object.values(a.overrides)[0].start,'15:00'); ok('glisser au doigt (appui long)'); }
  await tab('mois'); await tab('semaine'); await shot('mob-semaine',false);
  await p.click('[data-act=settings]'); const [d]=await Promise.all([p.waitForEvent('download'),p.click('[data-act=export]')]); await d.saveAs(path.join(captures, 'export.json')); const before=JSON.stringify(await st()); assert.deepEqual(JSON.parse(fs.readFileSync(path.join(captures, 'export.json'))),JSON.parse(before)); 
- await p.click('[data-act=settings]'); await p.click('[data-act=reset]'); await ask('Tout effacer'); assert.notEqual(JSON.stringify(await st()),before);
+ await p.click('[data-act=settings]'); await p.click('[data-act=reset]'); await ask('Tout effacer'); assert.notEqual(JSON.stringify(await st()),before); await p.check('.hello [value=f]'); await p.fill('.hello [name=name]','Zoé'); await p.click('.hello button');
  await p.click('[data-act=settings]'); const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.click('[data-act=import]')]); await fc.setFiles(path.join(captures, 'export.json')); await ask('Remplacer'); assert.deepEqual(await st(),JSON.parse(before)); ok('export, remise à zéro, import');
 });
 

@@ -10,7 +10,16 @@
 <meta name="apple-mobile-web-app-title" content="Planning">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+try { // style et mode avant le premier affichage, pour éviter un flash (voir dress dans js/app.js)
+  const s = JSON.parse(localStorage.getItem('planning_v1')) || {}, r = document.documentElement.dataset;
+  if (s.sexe === 'm') r.style = 'garcon'; else if (!s.name && !s.sexe) r.style = 'neutre';
+  r.theme = s.theme === 'sombre' || s.theme === 'clair' ? s.theme : s.sexe === 'm' ? 'sombre' : 'clair';
+} catch (e) { /* style d'origine */ }
+</script>
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/sombre.css">
+<link rel="stylesheet" href="css/garcon.css">
 </head>
 <body>
 <header class="top">
@@ -18,7 +27,11 @@
     <p class="brand"><span id="brandPre">Mon</span> <b id="brandName">Planning</b></p>
     <nav class="tabs" id="tabs" aria-label="Vues"></nav>
     <div class="top-actions">
-      <button class="btn btn-light" data-act="new">+ Ajouter</button>
+      <button class="btn btn-light" data-act="new" aria-label="Ajouter">+<span> Ajouter</span></button>
+      <button class="icon-btn on-dark" id="theme" data-act="theme">
+        <svg class="lune" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <svg class="soleil" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></svg>
+      </button>
       <button class="icon-btn on-dark" data-act="settings" aria-label="Réglages et sauvegarde" title="Réglages et sauvegarde">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       </button>

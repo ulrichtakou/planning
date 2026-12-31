@@ -47,7 +47,10 @@
     return Seed.create(today);
   }
   function normalise(s) {
-    const base = Seed.create(today);
+    const base = Seed.ancien(today);
+    if (typeof s.name !== 'string') s.name = '';
+    if (s.sexe !== 'm' && s.sexe !== 'f') s.sexe = '';
+    if (s.theme !== 'sombre' && s.theme !== 'clair') s.theme = '';
     for (const k of ['postponed', 'dropped', 'habits', 'projects']) if (!Array.isArray(s[k])) s[k] = k === 'habits' || k === 'projects' ? base[k] : [];
     for (const k of ['logs', 'meals']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
     for (const a of s.activities) if (!a.overrides) a.overrides = {};
@@ -163,10 +166,10 @@
 
     return navBar(hello) + (d === today ? backupNotice() + calendarNotice() + leftovers() : '') +
     `<section class="hero" aria-label="Progression du jour">
-      <div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>
-      <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}</div>
+      ${state.sexe === 'm' ? `<div class="score" role="img" aria-label="${done.length} sur ${tasks.length}"><b>${done.length}</b><span>${tasks.length}</span></div>` : `<div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>`}
+      <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}${state.sexe === 'm' && tasks.length ? `<div class="segs" aria-hidden="true">${tasks.map((o, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>
       ${nextCard(d, all)}
-    </section>${d === today ? nameNotice() + fixedNotice() : ''}
+    </section>${d === today ? emptyNotice() + fixedNotice() : ''}
     <div class="day-grid">
       <section class="card"><div class="card-head"><h2>Mon planning horaire</h2><button class="btn btn-soft btn-sm" data-act="new" data-date="${d}">+ Ajouter</button></div>
         <div class="untimed" data-drop="${d}" data-untimed style="${untimed.length ? 'margin-bottom:10px' : 'min-height:12px'}">${untimed.map(o => block(o, '')).join('')}</div>
@@ -175,7 +178,7 @@
         <button class="link" style="margin-top:10px" data-act="calDlg">Recevoir des rappels sur mon téléphone</button></section>
       <div class="stack todo-side">
         <section class="card"><h2>Mes objectifs du jour</h2>${todoList(tasks)}</section>
-        <section class="card"><h2>Mes suivis</h2><div class="habits">${state.habits.map(h => habitCard(h, d)).join('')}</div></section>
+        <section class="card"><h2>Mes suivis</h2>${state.habits.length ? `<div class="habits">${state.habits.map(h => habitCard(h, d)).join('')}</div>` : '<p class="muted" style="margin-bottom:12px">Suis ce que tu veux chaque jour : pas, eau, lecture…</p><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter un suivi</button>'}</section>
         ${mealsCard(d)}
       </div>
     </div>`;
@@ -187,7 +190,7 @@
     const cur = timed.find(o => C.toMin(o.start) <= m && C.toMin(o.start) + o.dur > m);
     const nxt = timed.find(o => C.toMin(o.start) > m);
     const show = cur || nxt;
-    if (!show) return '<div class="next"><span class="muted">Ensuite</span><strong>Plus rien au programme</strong></div>';
+    if (!show) return `<div class="next"><span class="muted">Ensuite</span><strong>${all.length ? 'Plus rien au programme' : 'Rien de prévu'}</strong></div>`;
     return `<div class="next"><span class="muted">${cur ? `Maintenant, jusqu’à ${hm(endOf(cur))}` : `Ensuite, à ${hm(nxt.start)}`}</span><strong class="with-ico">${icoCat(cat(show.cat), 'lg')}<span>${esc(show.title)}</span></strong>${cur && nxt ? `<span class="muted">Puis ${esc(nxt.title)} à ${hm(nxt.start)}</span>` : ''}</div>`;
   }
   function todoList(tasks) {
@@ -207,8 +210,19 @@
       ${o.done ? `<button class="link" data-act="minutes" data-key="${k}">fait en ${C.fmtDur(o.done.minutes)}</button>` : askDetail(o) ? `<button class="tag" data-act="open" data-key="${k}" data-arg="detail">contenu à préciser</button>` : ''}</div></div>
       ${o.done ? '<span></span>' : `<button class="btn btn-line btn-sm" data-act="postpone" data-key="${k}" aria-label="Reporter ${esc(o.title)}">Reporter</button>`}</div>`;
   }
-  function nameNotice() {
-    return state.name ? '' : `<form class="notice" data-form="settings"><h2>Bienvenue ! Comment t’appelles-tu ?</h2><div style="display:flex;gap:8px;margin-top:10px;max-width:420px"><input name="name" required maxlength="30" aria-label="Ton prénom" placeholder="Ton prénom" autocomplete="given-name"><button class="btn">Valider</button></div></form>`;
+  // Tout premier écran : le sexe, qui choisit le style, puis le prénom. Rien d'autre n'est affiché tant que le prénom manque.
+  const sexes = v => `<div class="pills">${[['f', 'Une fille'], ['m', 'Un garçon']].map(([k, t]) => `<label><input type="radio" name="sexe" value="${k}" required ${v === k ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+  function welcome() {
+    return `<form class="hello" data-form="hello"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="10"/><path d="M8 26h48M21 6v11M43 6v11M22 41l7 7 13-13"/></svg><h1>Bienvenue !</h1>
+      <fieldset><legend>Tu es…</legend>${sexes(state.sexe)}</fieldset>
+      <div class="suite" ${state.sexe ? '' : 'hidden'}><label class="field"><span>Comment t’appelles-tu ?</span><input name="name" required maxlength="30" placeholder="Ton prénom" autocomplete="given-name" autocapitalize="words" enterkeyhint="go"></label>
+      <button class="btn">Commencer</button></div><p>Le style de l’application s’adapte à ton choix. Tes réponses restent sur cet appareil.</p></form>`;
+  }
+  // Planning créé avec l'ancien modèle : l'application peut réorganiser les séances qu'elle avait proposées.
+  const guided = () => state.activities.some(a => a.auto || a.toCheck);
+  function emptyNotice() {
+    return state.activities.length ? '' : `<section class="notice"><h2>Ton planning est vide</h2><p>Ajoute un cours, un rendez-vous ou une tâche : il apparaîtra ici, au jour et à l’heure choisis.</p>
+      <div class="actions" style="justify-content:flex-start;margin-top:12px"><button class="btn" data-act="new">Ajouter ma première activité</button></div></section>`;
   }
   function fixedNotice() {
     if (state.fixedChecked) return '';
@@ -254,7 +268,7 @@
   }
   function mealsCard(d) {
     const l = state.meals[d] || [];
-    return `<section class="card"><h2>Mes repas</h2>${l.length ? `<ul class="meals">${l.map(m => `<li><span><b>${esc(m.slot)}</b> : ${esc(m.text)}</span><span class="muted num">${m.kcal ? nf(m.kcal) + ' kcal' : ''}</span><button class="icon-btn sm" data-act="mealDel" data-key="${esc(m.id)}" aria-label="Supprimer ${esc(m.text)}">×</button></li>`).join('')}</ul>` : '<p class="muted" style="margin-bottom:12px">Note ce que tu manges, le total de calories se fait tout seul.</p>'}
+    return `<section class="card"><h2>Mes repas</h2>${l.length ? `<ul class="meals">${l.map(m => `<li><span><b>${esc(m.slot)}</b> : ${esc(m.text)}</span><span class="muted num">${m.kcal ? nf(m.kcal) + ' kcal' : ''}</span><button class="icon-btn sm" data-act="mealDel" data-key="${esc(m.id)}" aria-label="Supprimer ${esc(m.text)}">×</button></li>`).join('')}</ul>${state.habits.some(h => h.source === 'meals') ? '' : `<p class="muted" style="margin-bottom:12px">Total du jour : ${nf(l.reduce((n, m) => n + (+m.kcal || 0), 0))} kcal</p>`}` : '<p class="muted" style="margin-bottom:12px">Note ce que tu manges, le total de calories se fait tout seul.</p>'}
       <form class="meal-form" data-form="meal"><select name="slot" aria-label="Repas">${['Petit-déj.', 'Déjeuner', 'Dîner', 'Collation'].map(s => `<option>${s}</option>`).join('')}</select><input name="text" required maxlength="120" placeholder="Qu’as-tu mangé ?" aria-label="Contenu du repas"><input name="kcal" type="number" min="0" max="9999" inputmode="numeric" placeholder="kcal" aria-label="Calories"><button class="btn btn-soft">Noter</button></form></section>`;
   }
 
@@ -340,7 +354,7 @@
         const s = upTo < a ? { filled: 0 } : C.habitStats(state, x, a, upTo);
         const txt = !s.filled ? 'Rien noté' : x.max || x.source === 'meals' ? `${nf(Math.round(s.avg))} ${esc(x.unit)} par jour en moyenne` : `${nf(s.total)} ${esc(x.unit)} au total`;
         return `<li>${icoHabit(x)}<span class="grow"><b>${esc(x.name)}</b><br><span class="muted">${txt}</span></span>${s.filled && x.max ? `<span class="muted">${s.filled} jour${s.filled > 1 ? 's' : ''} noté${s.filled > 1 ? 's' : ''}</span>` : s.filled ? `<span class="muted">objectif tenu ${s.met} j sur ${s.filled} noté${s.filled > 1 ? 's' : ''}</span>` : ''}</li>`;
-      }).join('')}</ul></section>
+      }).join('') || '<li class="muted">Aucun suivi pour l’instant.</li>'}</ul></section>
       <section class="card"><h2>Ce que j’ai mangé</h2>${meals.length ? `<ul class="plain scroll-y">${meals.map(d => `<li><span class="grow"><b>${short(d)}</b><br>${state.meals[d].map(m => esc(m.text)).join(', ')}</span><span class="muted num">${nf(state.meals[d].reduce((n, m) => n + (+m.kcal || 0), 0))} kcal</span></li>`).join('')}</ul>` : '<p class="muted">Les repas notés dans l’onglet Journée apparaîtront ici.</p>'}</section></div></div></div>`;
   }
 
@@ -367,7 +381,7 @@
     }).join('');
     const rows = state.categories.filter(c => tot[c.id]).map(c => ({ c, t: tot[c.id] })).sort((a, b) => b.t.d - a.t.d || b.t.p - a.t.p);
     const max = Math.max(1, ...rows.map(r => r.t.d));
-    return navBar('Mon année ' + y) + `<div class="legend" style="margin:0 0 14px"><span><i class="sw" style="background:#fff"></i>Prévu</span><span><i class="sw" style="background:#C5EAEB"></i>Moins de 2 h effectuées</span><span><i class="sw" style="background:#7FD0D5"></i>2 à 4 h</span><span><i class="sw" style="background:#0A7E88"></i>4 h et plus</span><span><i class="sw" style="background:#B23A66;border-radius:50%;width:10px;height:10px;vertical-align:0"></i>Échéance importante</span></div>
+    return navBar('Mon année ' + y) + `<div class="legend" style="margin:0 0 14px"><span><i class="sw" style="background:var(--surf)"></i>Prévu</span><span><i class="sw" style="background:var(--h1)"></i>Moins de 2 h effectuées</span><span><i class="sw" style="background:var(--h2)"></i>2 à 4 h</span><span><i class="sw" style="background:var(--h3)"></i>4 h et plus</span><span><i class="sw" style="background:var(--rose-deep);border-radius:50%;width:10px;height:10px;vertical-align:0"></i>Échéance importante</span></div>
       <div class="stack"><div class="year">${minis}</div><section class="card"><h2>Mes heures effectuées dans l’année</h2>${rows.length ? `<table class="tbl"><thead><tr><th>Activité</th><th>Effectuées</th><th>Prévues</th><th class="opt-col" style="width:45%"></th></tr></thead><tbody>${rows.map(({ c, t }) => `<tr><td><div class="with-ico">${icoCat(c)}<b>${esc(c.name)}</b></div></td><td class="n">${C.fmtDur(t.d)}</td><td class="n">${C.fmtDur(t.p)}</td><td class="opt-col">${meter(t.d / max * 100)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Aucune activité cette année-là.</p>'}</section></div>`;
   }
 
@@ -382,8 +396,8 @@
         const sub = p.bySteps ? (target ? `${current} étape${current > 1 ? 's' : ''} terminée${current > 1 ? 's' : ''} sur ${target}` : 'Ajoute une première étape') : target ? `${nf(current)} sur ${nf(target)} ${esc(p.unit)}` : `${nf(current)} ${esc(p.unit)}, montant visé à définir`;
         return `<div class="goal"><div class="row">${icoCat(cat(p.cat))}<span class="grow">${esc(p.name)}<br><span class="muted">${sub}</span></span>${p.bySteps ? '' : `<span class="pm"><button data-act="proj" data-key="${k}" data-arg="-1" aria-label="Diminuer ${esc(p.name)}">−</button><button data-act="proj" data-key="${k}" data-arg="1" aria-label="Augmenter ${esc(p.name)}">+</button></span>`}<button class="btn btn-line btn-sm" data-act="projEdit" data-key="${k}" aria-label="Modifier ${esc(p.name)}">Modifier</button></div>${target ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}${p.bySteps ? stepList(p) : ''}</div>`;
       }).join('') : '<p class="muted">Aucun projet pour l’instant.</p>'}</section>
-      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li>${icoHabit(h)}<span class="grow"><b>${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('')}</ul></section>
-      <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2><button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button></div><ul class="plain">${series.map(a => `<li>${icoCat(cat(a.cat))}<span class="grow"><b>${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
+      <section class="card"><div class="card-head"><h2>Mes suivis quotidiens</h2><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter</button></div><ul class="plain">${state.habits.map(h => `<li>${icoHabit(h)}<span class="grow"><b>${esc(h.name)}</b><br><span class="muted">${h.max ? 'repère :' : 'au moins'} ${nf(h.target)} ${esc(h.unit)} par jour</span></span><button class="btn btn-line btn-sm" data-act="habitEdit" data-key="${esc(h.id)}" aria-label="Modifier ${esc(h.name)}">Modifier</button></li>`).join('') || '<li class="muted">Aucun suivi pour l’instant.</li>'}</ul></section>
+      <section class="card"><div class="card-head"><h2>Mes activités récurrentes</h2>${guided() ? '<button class="btn btn-soft btn-sm" data-act="fixedDlg">Réorganiser ma semaine</button>' : ''}</div><ul class="plain">${series.map(a => `<li>${icoCat(cat(a.cat))}<span class="grow"><b>${esc(a.title)}</b><br><span class="muted">${recurText(a.recur)}, ${times(a)}</span></span><button class="btn btn-line btn-sm" data-act="editSeries" data-arg="${a.id}" aria-label="Modifier ${esc(a.title)}">Modifier</button></li>`).join('') || '<li class="muted">Aucune activité récurrente.</li>'}</ul></section></div>
       <section class="card"><div class="card-head"><h2>Mes catégories et heures par semaine</h2><button class="btn btn-soft btn-sm" data-act="catEdit">+ Ajouter</button></div>${state.categories.map(c => {
         const x = hw[c.id] || { done: 0, doneGoal: 0 }, pct = c.goal ? Math.round(x.doneGoal / c.goal * 100) : 0;
         return `<div class="goal"><div class="row">${icoCat(c)}<span class="grow">${esc(c.name)}<br><span class="muted">${c.goal ? `${C.fmtDur(x.doneGoal)} sur ${C.fmtDur(c.goal)} cette semaine` : x.done ? `${C.fmtDur(x.done)} cette semaine` : 'pas d’objectif chiffré'}</span></span><button class="btn btn-line btn-sm" data-act="catEdit" data-key="${esc(c.id)}" aria-label="Modifier ${esc(c.name)}">Modifier</button></div>${c.goal ? `<div class="pct">${meter(pct)}<span class="num">${pct} %</span></div>` : ''}</div>`;
@@ -397,15 +411,35 @@
   const recurText = r => r.freq === 'monthly' ? 'chaque mois' : (r.days.length === 7 ? 'tous les jours' : r.days.map(d => DAYS[d - 1]).join(' ')) + (r.every === 2 ? ', une semaine sur deux' : '');
 
   // ---------- Rendu ----------
+  const ICONS = { jour: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', semaine: '<path d="M4 5v14M9.3 5v9M14.6 5v14M20 5v6"/>', mois: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', annee: '<path d="M4 20V13M9.3 20V8M14.6 20v-9M20 20V4"/>', objectifs: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>' };
+  const tabIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
+  // Style « garçon » ou d'origine. index.html fait la même chose avant le premier affichage, pour éviter un flash.
+  const FLEUR = $('link[rel=icon]').href, COCHE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0C1016"/><path d="M8.5 16.5l5 5 10-11" fill="none" stroke="#C9F23B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  const GRIS = COCHE.replace(encodeURIComponent('#0C1016'), encodeURIComponent('#2B2B2E')).replace(encodeURIComponent('#C9F23B'), 'white');
+  const themeOf = sexe => state.theme || (sexe === 'm' ? 'sombre' : 'clair'); // sans choix : le mode d'origine de chaque style
+  function dress(sexe) {
+    const g = sexe === 'm', neutre = !sexe && !state.name, root = document.documentElement; // accueil sans réponse : style neutre
+    if (g || neutre) root.dataset.style = g ? 'garcon' : 'neutre'; else delete root.dataset.style;
+    const t = root.dataset.theme = neutre ? 'clair' : themeOf(sexe), b = $('#theme');
+    b.title = t === 'sombre' ? 'Passer au mode clair' : 'Passer au mode sombre'; b.setAttribute('aria-label', b.title);
+    $('meta[name=theme-color]').content = neutre ? '#E9E9EB' : g ? '#0C1016' : t === 'sombre' ? '#542361' : '#45C7CF';
+    const i = $('link[rel=icon]'), h = neutre ? GRIS : g ? COCHE : FLEUR; if (i.href !== h) i.href = h;
+  }
   function render() {
     const f = document.activeElement, main = $('#main');
     const focus = f && main.contains(f) && f.dataset.act ? [f.dataset.act, f.dataset.key, f.dataset.arg] : null;
     const keep = $$('[data-keep]', main).map(e => [e.dataset.keep, e.scrollLeft]);
     const open = $$('details[data-open]', main).map(e => [e.dataset.open, e.open]);
     $('#brandPre').textContent = state.name ? 'Le planning de' : 'Mon';
-    $('#brandName').textContent = state.name || 'Planning';
+    $('#brandName').textContent = state.name || 'Planning'; $('#brandName').classList.toggle('long', state.name.length > 9);
     document.title = state.name ? 'Le planning de ' + state.name : 'Mon planning';
-    $('#tabs').innerHTML = Object.entries(VIEWS).map(([k, t]) => `<button data-act="view" data-arg="${k}" ${ui.view === k ? 'aria-current="page"' : ''}>${t}</button>`).join('');
+    document.body.classList.toggle('accueil', !state.name);
+    if (state.name || !$('.hello', main)) dress(state.sexe);
+    if (!state.name) { // déjà affiché : on garde ce qui est en train d'être écrit
+      if (!$('.hello', main)) main.innerHTML = welcome();
+      return;
+    }
+    $('#tabs').innerHTML = Object.entries(VIEWS).map(([k, t]) => `<button data-act="view" data-arg="${k}" ${ui.view === k ? 'aria-current="page"' : ''}>${state.sexe === 'm' ? tabIcon(k) : ''}${t}</button>`).join('');
     main.innerHTML = { jour: viewDay, semaine: viewWeek, mois: viewMonth, annee: viewYear, objectifs: viewGoals }[ui.view]();
     for (const [k, x] of keep) { const e = $(`[data-keep="${k}"]`, main); if (e) e.scrollLeft = x; }
     for (const [k, x] of open) { const e = $(`details[data-open="${k}"]`, main); if (e) e.open = x; }
@@ -737,6 +771,7 @@
   }
   function settings() {
     openDlg(`<form data-form="settings" class="stack" style="gap:16px">${head('Réglages et sauvegarde')}${input('name', 'Ton prénom', state.name, 'required maxlength="30"')}
+      <fieldset><legend>Tu es… (change le style de l’application)</legend>${sexes(state.sexe).replaceAll(' required', '')}</fieldset>
       <div class="actions"><button class="btn">Enregistrer</button></div></form>
       <div class="stack" style="gap:10px"><h3>Sauvegarde</h3><p class="muted">Tout est enregistré automatiquement dans ce navigateur, sur cet appareil. Une fois par semaine, l’application te propose d’en garder une copie ailleurs.<br><b>${state.lastExport ? 'Dernière copie : ' + long(state.lastExport) : 'Aucune copie pour l’instant.'}</b></p>
       <div class="actions" style="justify-content:flex-start"><button class="btn btn-soft" data-act="export">Exporter mes données</button><button class="btn btn-line" data-act="import">Importer un fichier</button><button class="btn btn-danger" data-act="reset">Tout remettre à zéro</button></div></div>
@@ -865,11 +900,12 @@
     dayDlg: e => dayDialog(e.arg),
     settings, export: exportData, import: importData,
     reset: async () => {
-      const r = await ask('Tout remettre à zéro ?', 'Tes activités, validations et bilans seront effacés, et le planning de départ sera recréé.', [['ok', 'Tout effacer', 'btn-danger']]);
+      const r = await ask('Tout remettre à zéro ?', 'Tes activités, validations et bilans seront effacés. L’application repartira vide et te redemandera ton prénom et ton style.', [['ok', 'Tout effacer', 'btn-danger']]);
       if (!r) return;
       closeDlg(); const before = JSON.stringify(state); state = Seed.create(today); save(); go('jour', today); undoData = before; toast('Planning remis à zéro.', true);
     },
-    undo: () => { if (!undoData) return; state = JSON.parse(undoData); undoData = null; save(); render(); toast('C’est annulé.'); }
+    theme: () => { state.theme = themeOf(state.sexe) === 'sombre' ? 'clair' : 'sombre'; save(); dress(state.sexe); }, // sans redessiner : une saisie en cours est gardée
+    undo: () => { if (!undoData) return; const theme = state.theme; state = JSON.parse(undoData); state.theme = theme; undoData = null; save(); render(); toast('C’est annulé.'); }
   };
 
   const FORM = {
@@ -894,7 +930,12 @@
       save1(f, 'habits', v);
     },
     category: f => save1(f, 'categories', { name: f.elements.name.value.trim(), icon: f.icon.value.trim(), color: f.color.value, goal: Math.round(+f.goal.value * 60) || 0, askDetail: f.askDetail.checked }),
-    settings: f => { const n = f.elements.name.value.trim(); closeDlg(); if (n) commit(s => { s.name = n; }); }
+    hello: f => {
+      const n = f.elements.name.value.trim();
+      if (!n) { f.elements.name.value = ''; f.elements.name.focus(); return; }
+      commit(s => { s.name = n; s.sexe = f.elements.sexe.value; Seed.accorde(s); }); window.scrollTo(0, 0); $('#main').focus({ preventScroll: true });
+    },
+    settings: f => { const n = f.elements.name.value.trim(); const x = f.elements.sexe.value; closeDlg(); if (n) commit(s => { s.name = n; if (x) { s.sexe = x; Seed.accorde(s); } }); }
   };
   function save1(f, list, v) {
     const id = f.dataset.key; if (!v.name) return;
@@ -918,6 +959,11 @@
   document.addEventListener('submit', e => { const n = e.target.dataset.form; if (n) { e.preventDefault(); FORM[n](e.target, e.submitter); } });
   document.addEventListener('input', e => { if (e.target.form && e.target.form.dataset.form === 'activity') onEditorInput(e); });
   document.addEventListener('change', e => {
+    if (e.target.name === 'sexe' && e.target.closest('.hello')) { // la page s'adapte, puis demande le prénom
+      dress(e.target.value); $('.suite').hidden = false;
+      // à la souris, on peut écrire tout de suite ; au doigt, le clavier ne vient pas cacher le nouveau style
+      if (window.matchMedia('(pointer: fine)').matches && !e.target.matches(':focus-visible')) $('.hello [name=name]').focus();
+    }
     if (e.target.name === 'k') syncSort();
     if (e.target.name === 'bySteps') { const x = $('fieldset', e.target.form); x.disabled = x.hidden = e.target.checked; }
     if (e.target.form && e.target.form.dataset.form === 'calendar') syncCalendar();

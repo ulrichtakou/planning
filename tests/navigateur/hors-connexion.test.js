@@ -8,7 +8,7 @@ test('ouverture hors connexion, réseau lent et mise à jour', { timeout: 120000
     const ctx = await b.newContext(devices['Pixel 7']), p = await ctx.newPage(), errs = [];
     p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('response', r => r.status() >= 400 && errs.push(r.status() + ' ' + r.url()));
     await p.goto(s.url); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload();
-    await p.fill('.notice [name=name]', 'Léa'); await p.click('.notice[data-form=settings] button');
+    await p.check('.hello [value=f]'); await p.fill('.hello [name=name]', 'Léa'); await p.click('.hello button');
     const name = () => p.textContent('#brandName');
 
     s.delay = 6000; const t0 = Date.now(); await p.reload(); assert.equal(await name(), 'Léa'); const ms = Date.now() - t0;

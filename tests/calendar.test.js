@@ -4,7 +4,7 @@ const C = require('../js/core.js'), Seed = require('../js/seed.js'), Cal = requi
 
 const MON = '2027-01-04';
 const opts = { from: MON, until: '2027-01-31', level: 'important', alarm: 15, today: MON, nowMin: 570 };
-const make = (...list) => { const s = Object.assign(Seed.create(MON), { activities: [] }); for (const a of list) C.addActivity(s, Object.assign({ date: MON, start: '14:00', dur: 60 }, a)); return s; };
+const make = (...list) => { const s = Object.assign(Seed.ancien(MON), { activities: [] }); for (const a of list) C.addActivity(s, Object.assign({ date: MON, start: '14:00', dur: 60 }, a)); return s; };
 const unfold = t => t.replace(/\r\n /g, '');
 const starts = t => [...unfold(t).matchAll(/DTSTART:(\S+)/g)].map(m => m[1]);
 
