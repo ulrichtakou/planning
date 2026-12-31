@@ -41,5 +41,13 @@
     lines.push('END:VCALENDAR');
     return { count: list.length, text: lines.map(fold).join('\r\n') + '\r\n' };
   }
-  return { LEVELS, select, build };
+  // Un seul rappel, répété chaque jour : il ne dépend pas du planning, il n'a donc pas besoin de date de fin.
+  function soir(time, from) {
+    const s = C.toMin(time), now = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mon planning//FR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VEVENT', 'UID:remplir-ma-journee@mon-planning', `DTSTAMP:${now}`, `DTSTART:${stamp(from, s)}`, `DTEND:${stamp(from, s + 5)}`, 'RRULE:FREQ=DAILY',
+      'SUMMARY:Remplir ma journée', `DESCRIPTION:${text('Ouvre ton planning et touche « Remplir » : tâches, suivis, repas, dépenses.')}`, 'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Remplir ma journée', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+  return { LEVELS, select, build, soir };
 });

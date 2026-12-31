@@ -77,7 +77,7 @@ page('clair ou sombre : bouton toujours visible, choix gardé, contrastes lisibl
     const rgba = c => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
     const lum = c => { const [r, g, b] = c.map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
     const fond = e => { for (; e; e = e.parentElement) for (const q of ['::before', null]) { const b = getComputedStyle(e, q); if (q && (b.content === 'none' || !e.matches('.btn'))) continue; const c = rgba(b.backgroundColor); if (c[3] > 250) return c; if (b.backgroundImage !== 'none') return null; } return [255, 255, 255, 255]; };
-    return [...document.querySelectorAll('#main *, .top *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !e.closest('.ico, .is-done, .out, .cell .blk')).map(e => {
+    return [...document.querySelectorAll('dialog[open]').length ? document.querySelectorAll('dialog[open] *') : document.querySelectorAll('#main *, .top *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && !e.closest('.ico, .is-done, .out, .cell .blk, :disabled')).map(e => {
       const f = fond(e); if (!f) return 0; const a = lum(rgba(getComputedStyle(e).color).slice(0, 3)), b = lum(f.slice(0, 3)), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
       return k < 4 ? e.className + ' « ' + e.textContent.trim().slice(0, 25) + ' » ' + k.toFixed(1) : 0; }).filter(Boolean);
   });
@@ -92,6 +92,7 @@ page('clair ou sombre : bouton toujours visible, choix gardé, contrastes lisibl
         const r = await p.locator('#theme').boundingBox(); assert.ok(r.x >= 0 && r.x + r.width <= 320 && r.width >= 43.5 && r.height >= 43.5);
         assert.ok(await p.evaluate(() => document.querySelector('.brand').getBoundingClientRect().right <= document.querySelector('.top-actions').getBoundingClientRect().left + 1), 'prénom sous les boutons');
       }
+      await tab('jour'); await p.click('.rapide .btn'); await p.click('[data-act=qDone] >> nth=0'); await p.click('[data-act=qPlus][data-arg="5"]'); await shot(`${sexe}-${th}-rapide`, false); assert.deepEqual(await faibles(), [], `${sexe} ${th} fiche rapide`); await p.click('.fin .btn');
       if (th === autre) await p.click('#theme');
     }
   }

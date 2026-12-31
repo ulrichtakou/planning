@@ -45,3 +45,9 @@ test('projet : avancement par étapes ou par valeur', () => {
   assert.deepEqual(C.projectProgress({ bySteps: true, current: 20, target: 80, steps: [{ done: true }, { done: false }, { done: false }] }), { current: 1, target: 3, pct: 33 });
   assert.equal(C.projectProgress({ bySteps: true, steps: [] }).pct, 0);
 });
+
+test('rappel du soir : un seul événement, répété chaque jour', () => {
+  const x = Cal.soir('21:00', '2027-01-04');
+  assert.equal(x.match(/BEGIN:VEVENT/g).length, 1); assert.match(x, /DTSTART:20270104T210000\r\n/); assert.match(x, /RRULE:FREQ=DAILY\r\n/); assert.match(x, /TRIGGER:PT0M/);
+  for (const l of x.split('\r\n')) assert.ok(Buffer.byteLength(l) <= 75, l);
+});

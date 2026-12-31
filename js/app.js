@@ -52,7 +52,8 @@
     if (s.sexe !== 'm' && s.sexe !== 'f') s.sexe = '';
     if (s.theme !== 'sombre' && s.theme !== 'clair') s.theme = '';
     for (const k of ['postponed', 'dropped', 'habits', 'projects']) if (!Array.isArray(s[k])) s[k] = k === 'habits' || k === 'projects' ? base[k] : [];
-    for (const k of ['logs', 'meals']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    s.budget = Math.max(0, +s.budget || 0);
+    for (const k of ['logs', 'meals', 'expenses']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
     for (const a of s.activities) if (!a.overrides) a.overrides = {};
     if (!(s.version >= 2)) { // repère les séances proposées par l'application et jamais modifiées
       const id = a => [a.title, a.cat, a.start, a.dur, [...a.recur.days].sort()].join('|');
@@ -169,7 +170,7 @@
       ${state.sexe === 'm' ? `<div class="score" role="img" aria-label="${done.length} sur ${tasks.length}"><b>${done.length}</b><span>${tasks.length}</span></div>` : `<div class="ring" role="img" aria-label="${pct} % des tâches terminées"><svg viewBox="0 0 116 116"><circle class="bg" cx="58" cy="58" r="${R}"/>${pct ? `<circle class="fg" cx="58" cy="58" r="${R}" stroke-dasharray="${L}" stroke-dashoffset="${L * (1 - pct / 100)}"/>` : ''}</svg><b>${pct} %</b></div>`}
       <div>${tasks.length ? `<strong>${done.length} tâche${done.length > 1 ? 's' : ''} terminée${done.length > 1 ? 's' : ''} sur ${tasks.length}</strong><p>${left.length ? `Il te reste ${left.length} tâche${left.length > 1 ? 's' : ''}, environ ${C.fmtDur(leftMin)}.` : 'Tout est fait. Profite du reste de ta journée !'}</p>` : '<strong>Aucune tâche prévue</strong><p>Une journée libre, ou une tâche à ajouter.</p>'}${state.sexe === 'm' && tasks.length ? `<div class="segs" aria-hidden="true">${tasks.map((o, i) => `<i class="${i < done.length ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>
       ${nextCard(d, all)}
-    </section>${d === today ? emptyNotice() + fixedNotice() : ''}
+    </section>${d <= today ? quickCard(d) : ''}${d === today ? emptyNotice() + fixedNotice() : ''}
     <div class="day-grid">
       <section class="card"><div class="card-head"><h2>Mon planning horaire</h2><button class="btn btn-soft btn-sm" data-act="new" data-date="${d}">+ Ajouter</button></div>
         <div class="untimed" data-drop="${d}" data-untimed style="${untimed.length ? 'margin-bottom:10px' : 'min-height:12px'}">${untimed.map(o => block(o, '')).join('')}</div>
@@ -179,7 +180,7 @@
       <div class="stack todo-side">
         <section class="card"><h2>Mes objectifs du jour</h2>${todoList(tasks)}</section>
         <section class="card"><h2>Mes suivis</h2>${state.habits.length ? `<div class="habits">${state.habits.map(h => habitCard(h, d)).join('')}</div>` : '<p class="muted" style="margin-bottom:12px">Suis ce que tu veux chaque jour : pas, eau, lecture…</p><button class="btn btn-soft btn-sm" data-act="habitEdit">+ Ajouter un suivi</button>'}</section>
-        ${mealsCard(d)}
+        ${mealsCard(d)}${d <= today ? moneyCard(d) : ''}
       </div>
     </div>`;
   }
@@ -270,6 +271,93 @@
     const l = state.meals[d] || [];
     return `<section class="card"><h2>Mes repas</h2>${l.length ? `<ul class="meals">${l.map(m => `<li><span><b>${esc(m.slot)}</b> : ${esc(m.text)}</span><span class="muted num">${m.kcal ? nf(m.kcal) + ' kcal' : ''}</span><button class="icon-btn sm" data-act="mealDel" data-key="${esc(m.id)}" aria-label="Supprimer ${esc(m.text)}">×</button></li>`).join('')}</ul>${state.habits.some(h => h.source === 'meals') ? '' : `<p class="muted" style="margin-bottom:12px">Total du jour : ${nf(l.reduce((n, m) => n + (+m.kcal || 0), 0))} kcal</p>`}` : '<p class="muted" style="margin-bottom:12px">Note ce que tu manges, le total de calories se fait tout seul.</p>'}
       <form class="meal-form" data-form="meal"><select name="slot" aria-label="Repas">${['Petit-déj.', 'Déjeuner', 'Dîner', 'Collation'].map(s => `<option>${s}</option>`).join('')}</select><input name="text" required maxlength="120" placeholder="Qu’as-tu mangé ?" aria-label="Contenu du repas"><input name="kcal" type="number" min="0" max="9999" inputmode="numeric" placeholder="kcal" aria-label="Calories"><button class="btn btn-soft">Noter</button></form></section>`;
+  }
+
+  function moneyCard(d) {
+    const l = state.expenses[d] || [];
+    return `<section class="card"><h2>Mes dépenses</h2>${l.length ? `<ul class="meals">${l.map(x => spentRow(x, d)).join('')}</ul>` : '<p class="muted" style="margin-bottom:12px">Rien de noté ce jour-là.</p>'}${monthMoney(d)}
+      <button class="btn btn-soft btn-sm" style="margin-top:12px" data-act="quick" data-arg="depenses">+ Noter une dépense</button></section>`;
+  }
+
+  // ---------- Remplissage rapide ----------
+  // Toute la journée sur une fiche : un toucher enregistre, un curseur ajuste, le clavier reste facultatif.
+  const TAILLES = ['léger', 'normal', 'copieux'];
+  const REPAS = { 'Petit-déj.': [250, 400, 600], 'Déjeuner': [400, 650, 900], 'Collation': [100, 200, 350], 'Dîner': [400, 650, 900] }; // kcal, à ajuster au curseur
+  const DEPENSES = [['courses', 'Courses', '🛒', '#3C9D6B'], ['resto', 'Resto', '🍔', '#D98324'], ['transport', 'Transport', '🚌', '#2F74C0'], ['loisirs', 'Loisirs', '🎬', '#8A5CC2'],
+    ['achats', 'Achats', '🛍️', '#D9577E'], ['sante', 'Santé', '💊', '#C0392B'], ['maison', 'Maison', '🏠', '#5B7083'], ['autre', 'Autre', '💶', '#7FA63A']];
+  const SUIVIS = [['Eau', '💧', 'L', 1.5, .25], ['Pas', '👟', 'pas', 5000, 500], ['Sommeil', '😴', 'h', 8, .5], ['Lecture', '📖', 'min', 20, 5], ['Sport', '💪', 'min', 30, 5]];
+  const dep = id => DEPENSES.find(x => x[0] === id) || DEPENSES[7];
+  const eur = n => (+n || 0).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(+n) ? 0 : 2, maximumFractionDigits: 2 }) + '\u00a0€';
+  const cents = n => Math.round(Math.max(0, n) * 100) / 100;
+  let fiche = { date: today, slot: '', amount: 0 };
+
+  const spentRow = (x, d) => { const c = dep(x.cat); return `<li><span class="with-ico">${ico(c[2], c[3])}<span><b>${c[1]}</b></span></span><span class="num">${eur(x.amount)}</span><button class="icon-btn sm" data-act="spentDel" data-key="${esc(x.id)}" data-date="${d}" aria-label="Supprimer ${c[1]}, ${eur(x.amount)}">×</button></li>`; };
+  function monthMoney(d) {
+    const n = C.spent(state, C.monthStart(d), C.monthEnd(d)), b = state.budget, m = dfmt(d, { month: 'long' });
+    return `<div class="mois"><p><b>${eur(n)}</b> <span class="muted">en ${m}${b ? `, sur ${eur(b)}` : ''}</span></p>${b ? meter(n / b * 100) + `<p class="muted">${n > b ? `Budget dépassé de ${eur(cents(n - b))}` : `Il reste ${eur(cents(b - n))}`}</p>` : ''}<button class="link" data-act="budget">${b ? 'Changer mon budget' : 'Fixer un budget du mois'}</button></div>`;
+  }
+  const manual = () => state.habits.filter(h => !h.source);
+  // Le raccourci posé en haut de la journée : où j'en suis, et un accès direct à chaque partie.
+  function quickCard(d) {
+    const t = occs(d).filter(o => o.track), h = manual(), ok = h.filter(x => C.habitValue(state, x, d) > 0).length, r = (state.meals[d] || []).length;
+    const b = (k, i, col, name, v) => `<button data-act="quick" data-arg="${k}">${ico(i, col)}<b>${name}</b><span>${v}</span></button>`;
+    return `<section class="card rapide"><div class="card-head"><h2>Remplir ma journée</h2><button class="btn btn-sm" data-act="quick">Remplir</button></div>
+      <div class="raccourcis">${b('taches', '✅', '#3C9D6B', 'Tâches', t.length ? `${t.filter(o => o.done).length} sur ${t.length}` : 'aucune')}${b('suivis', '💧', '#1FB5BF', 'Suivis', h.length ? `${ok} sur ${h.length}` : 'à choisir')}${b('repas', '🍽️', '#D98324', 'Repas', r ? `${r} noté${r > 1 ? 's' : ''}` : 'à noter')}${b('depenses', '💶', '#7FA63A', 'Dépenses', eur(C.spent(state, d)))}</div></section>`;
+  }
+  const slider = (q, key, v, max, step, label) => { max = Math.ceil(Math.max(max, v) / step) * step; return `<input type="range" class="curseur" data-q="${q}" data-key="${esc(key)}" min="0" max="${max}" step="${step}" value="${v}" style="--p:${v / max * 100}%" aria-label="${esc(label)}">`; };
+  const chip = (act, attrs, html, on) => `<button type="button" class="chip" data-act="${act}" ${attrs} ${on == null ? '' : `aria-pressed="${on}"`}>${html}</button>`;
+  function quickHtml() {
+    const d = fiche.date, t = occs(d).filter(o => o.track), meals = state.meals[d] || [], out = state.expenses[d] || [];
+    const jours = [...new Set([C.addDays(today, -1), today, d])].filter(x => x <= today).sort();
+    const nom = x => x === today ? 'Aujourd’hui' : x === C.addDays(today, -1) ? 'Hier' : short(x);
+    const libres = SUIVIS.filter(([n]) => !state.habits.some(h => h.name.toLowerCase() === n.toLowerCase()));
+    const memes = C.frequent(Object.fromEntries(Object.entries(state.meals).map(([k, l]) => [k, l.filter(m => m.slot === fiche.slot && !m.rapide)])), m => m.text.toLowerCase(), 4);
+    const achats = C.frequent(state.expenses, x => x.cat + x.amount, 4);
+    const sec = (id, title, html) => `<section class="qs" id="q-${id}"><h3>${title}</h3>${html}</section>`;
+    return `<div id="rapide" class="stack">${head('Remplir ma journée')}
+      <div class="chips">${jours.map(x => chip('qDay', `data-arg="${x}"`, nom(x), x === d)).join('')}</div>
+      ${sec('taches', 'Ce que j’ai fait', t.length ? `<div class="chips">${t.map(o => chip('qDone', `data-key="${esc(o.key)}"`, (o.done ? OK : icoCat(cat(o.cat), 'in')) + esc(o.title), !!o.done)).join('')}</div>` : '<p class="muted">Aucune tâche prévue ce jour-là.</p>')}
+      ${sec('suivis', 'Mes suivis', manual().map(h => {
+        const v = C.habitValue(state, h, d), st = h.step || 1, id = esc(h.id);
+        const reperes = [...new Set([.25, .5, .75, 1].map(r => cents(Math.round(h.target * r / st) * st)))].filter(x => x > 0);
+        return `<div class="qrow"><div class="qtop"><b class="with-ico">${icoHabit(h)}<span>${esc(h.name)}</span></b><button type="button" class="qv" data-act="qExact" data-key="${id}" aria-label="Saisir la valeur exacte : ${esc(h.name)}"><span data-v>${nf(v)}</span> ${esc(h.unit)}</button></div>
+          ${slider('habit', h.id, v, h.target * 2 || st * 20, st, h.name)}<div class="chips">${reperes.map(x => chip('qLog', `data-key="${id}" data-arg="${x}"`, nf(x), v === x)).join('')}</div></div>`; }).join('') +
+        (manual().length < 4 && libres.length ? `<p class="muted">${manual().length ? 'Suivre aussi :' : 'Que veux-tu suivre chaque jour ?'}</p><div class="chips">${libres.map(x => chip('qTrack', `data-arg="${x[0]}"`, ico(x[1], '#1FB5BF', 'in') + x[0])).join('')}</div>` : ''))}
+      ${sec('repas', 'Mes repas', `<div class="chips">${Object.keys(REPAS).map(s => chip('qSlot', `data-arg="${s}"`, s, s === fiche.slot)).join('')}</div>
+        <div class="trois">${TAILLES.map((n, i) => `<button type="button" class="tuile" data-act="qMeal" data-arg="${i}"><b>${n[0].toUpperCase() + n.slice(1)}</b><span>env. ${REPAS[fiche.slot][i]} kcal</span></button>`).join('')}</div>
+        ${memes.length ? `<p class="muted">Comme d’habitude :</p><div class="chips">${memes.map(m => chip('qSame', `data-key="${esc(m.id)}"`, esc(m.text))).join('')}</div>` : ''}
+        <form class="step-form" data-form="qMeal"><input name="text" maxlength="120" placeholder="Ou écris ton plat" aria-label="Ton plat"><button class="btn btn-soft">Noter</button></form>
+        ${meals.map(m => `<div class="qrow"><div class="qtop"><span><b>${esc(m.slot)}</b> : ${esc(m.text)}</span><span class="qfin"><span class="num"><span data-v>${nf(+m.kcal || 0)}</span> kcal</span><button type="button" class="icon-btn sm" data-act="qMealDel" data-key="${esc(m.id)}" aria-label="Supprimer ${esc(m.text)}">×</button></span></div>${slider('kcal', m.id, +m.kcal || 0, 1500, 50, 'Calories : ' + m.text)}</div>`).join('')}`)}
+      ${sec('depenses', 'Mes dépenses', `${achats.length ? `<p class="muted">Encore la même :</p><div class="chips">${achats.map(x => chip('qSpend', `data-arg="${esc(x.cat)}" data-key="${+x.amount}"`, ico(dep(x.cat)[2], dep(x.cat)[3], 'in') + dep(x.cat)[1] + ' ' + eur(x.amount))).join('')}</div>` : ''}
+        <div class="qrow"><div class="qtop"><b>1. Le montant</b><button type="button" class="qv" data-act="qAmount" aria-label="Saisir le montant exact"><span data-v>${eur(fiche.amount)}</span></button></div>
+        ${slider('amount', '', fiche.amount, 100, 1, 'Montant en euros')}<div class="chips">${[1, 5, 10, 20, 50].map(n => chip('qPlus', `data-arg="${n}"`, '+' + n)).join('')}${chip('qPlus', `data-arg="0"`, 'Effacer')}</div></div>
+        <div class="qrow"><p><b>2. Pour quoi ?</b> <span class="muted">${fiche.amount ? `Touche pour enregistrer ${eur(fiche.amount)}` : "Choisis d’abord un montant"}</span></p><div class="quatre">${DEPENSES.map(c => `<button type="button" class="tuile" data-act="qSpend" data-arg="${c[0]}" ${fiche.amount ? '' : 'disabled'}>${ico(c[2], c[3])}<b>${c[1]}</b></button>`).join('')}</div></div>
+        ${out.length ? `<ul class="meals">${out.map(x => spentRow(x, d)).join('')}</ul>` : ''}${monthMoney(d)}`)}
+      <button type="button" class="link" data-act="soirDlg">${state.soir ? `Rappel créé pour ${hm(state.soir)} : changer l’heure` : 'Me le rappeler chaque soir'}</button>
+      <div class="fin"><button type="button" class="btn" data-act="close">C’est noté</button></div></div>`;
+  }
+  // Redessine la fiche sans perdre la position, le bouton actif ni un plat en cours de saisie.
+  function quickRender(garder = true) {
+    if (!$('#rapide', dlg)) return;
+    const sig = e => [e.tagName, e.name || '', e.dataset.act, e.dataset.q, e.dataset.key, e.dataset.arg].join('|');
+    const y = dlg.scrollTop, a = dlg.contains(document.activeElement) ? sig(document.activeElement) : '', txt = garder ? $('#rapide [name=text]').value : '';
+    $('.dlg-in', dlg).innerHTML = quickHtml(); $('#rapide [name=text]').value = txt; dlg.scrollTop = y;
+    const f = a && $$('button, input', dlg).find(e => sig(e) === a); if (f) f.focus({ preventScroll: true });
+  }
+  function quick(part) {
+    const h = new Date().getHours();
+    fiche = { date: ui.date <= today ? ui.date : today, slot: h < 11 ? 'Petit-déj.' : h < 15 ? 'Déjeuner' : h < 18 ? 'Collation' : 'Dîner', amount: 0 };
+    openDlg(quickHtml());
+    const s = part && $('#q-' + part, dlg); if (s) s.scrollIntoView({ block: 'start' });
+  }
+  const note = (fn, dates) => { commit(fn, dates); quickRender(); };
+  const addMeal = (text, kcal, rapide) => s => { (s.meals[fiche.date] || (s.meals[fiche.date] = [])).push(Object.assign({ id: C.uid(), slot: fiche.slot, text, kcal }, rapide ? { rapide } : {})); };
+  function soirDlg() {
+    openDlg(`<form data-form="soir" class="stack" style="gap:16px">${head('Un rappel chaque soir')}
+      <p>L’agenda de ton téléphone t’enverra une notification « Remplir ma journée ». Il te restera à ouvrir l’application et à toucher « Remplir ».</p>
+      <fieldset><legend>À quelle heure ?</legend><div class="pills">${['19:00', '20:00', '21:00', '22:00'].map(h => `<label><input type="radio" name="heure" value="${h}" ${h === (state.soir || '21:00') ? 'checked' : ''}><span>${hm(h)}</span></label>`).join('')}</div></fieldset>
+      <p class="muted">${state.soir ? 'Supprime d’abord l’ancien rappel « Remplir ma journée » dans ton agenda, sinon tu en auras deux.' : 'Pour l’arrêter, supprime « Remplir ma journée » dans ton agenda.'}</p>
+      <div class="actions"><button type="button" class="btn btn-line" data-act="quick">Retour</button><button class="btn">Créer le rappel</button></div></form>`);
   }
 
   // ---------- Vue Semaine ----------
@@ -846,7 +934,7 @@
   }
 
   // ---------- Actions ----------
-  const setLog = (s, id, v) => { (s.logs[id] || (s.logs[id] = {}))[ui.date] = Math.round(Math.max(0, v) * 100) / 100; };
+  const setLog = (s, id, v, d = ui.date) => { (s.logs[id] || (s.logs[id] = {}))[d] = Math.round(Math.max(0, v) * 100) / 100; };
   const ACT = {
     view: e => { if (e.arg === 'jour' && ui.view === 'jour') ui.date = today; go(e.arg); },
     nav: e => {
@@ -889,6 +977,27 @@
       if (n !== null) commit(s => setLog(s, h.id, n));
     },
     mealDel: e => commit(s => { s.meals[ui.date] = s.meals[ui.date].filter(m => m.id !== e.key); }, [], 'Repas supprimé.'),
+    quick: e => quick(e.arg), soirDlg,
+    qDay: e => { fiche.date = e.arg; quickRender(); }, qSlot: e => { fiche.slot = e.arg; quickRender(); },
+    qDone: e => { const o = C.getOcc(state, e.key); if (o) note(s => C.setDone(s, e.key, !o.done), [o.date]); },
+    qLog: e => note(s => setLog(s, e.key, +e.arg, fiche.date)),
+    qExact: async e => {
+      const h = state.habits.find(x => x.id === e.key), n = await askNumber(h.name, `Valeur du jour (${h.unit})`, C.habitValue(state, h, fiche.date));
+      if (n !== null) note(s => setLog(s, h.id, n, fiche.date));
+    },
+    qTrack: e => { const [name, icon, unit, target, step] = SUIVIS.find(x => x[0] === e.arg); note(s => { s.habits.push({ id: C.uid(), name, icon, unit, target, step }); }); },
+    qMeal: e => note(addMeal('repas ' + TAILLES[e.arg], REPAS[fiche.slot][e.arg], true)),
+    qSame: e => { const m = Object.values(state.meals).flat().find(x => x.id === e.key); if (m) note(addMeal(m.text, m.kcal)); },
+    qMealDel: e => note(s => { s.meals[fiche.date] = s.meals[fiche.date].filter(m => m.id !== e.key); }),
+    qPlus: e => { fiche.amount = +e.arg ? cents(fiche.amount + +e.arg) : 0; quickRender(); },
+    qAmount: async () => { const n = await askNumber('Montant de la dépense', 'En euros', fiche.amount || ''); if (n !== null) { fiche.amount = cents(n); quickRender(); } },
+    qSpend: e => {
+      const amount = e.key ? +e.key : fiche.amount; if (!amount) return;
+      if (!e.key) fiche.amount = 0;
+      note(s => { (s.expenses[fiche.date] || (s.expenses[fiche.date] = [])).push({ id: C.uid(), cat: e.arg, amount }); });
+    },
+    spentDel: e => { const fn = s => { s.expenses[e.date] = s.expenses[e.date].filter(x => x.id !== e.key); }; if (dlg.open) note(fn); else commit(fn, [], 'Dépense supprimée.'); },
+    budget: async () => { const n = await askNumber('Mon budget du mois', 'En euros (0 pour ne pas en avoir)', state.budget || ''); if (n !== null) note(s => { s.budget = cents(n); }); },
     proj: e => commit(s => { const p = s.projects.find(x => x.id === e.key); p.current = Math.round(Math.max(0, p.current + p.step * +e.arg) * 100) / 100; }),
     step: e => commit(s => { const x = s.projects.find(p => p.id === e.key).steps.find(x => x.id === e.arg); x.done = !x.done; }),
     stepDel: e => commit(s => { const p = s.projects.find(p => p.id === e.key); p.steps = p.steps.filter(x => x.id !== e.arg); }, [], 'Étape supprimée.'),
@@ -923,6 +1032,12 @@
       if (next) next.elements.text.focus({ preventScroll: true });
     },
     calendar: submitCalendar,
+    qMeal: f => { const x = f.elements.text.value.trim(); if (!x) return; f.elements.text.value = ''; note(addMeal(x, REPAS[fiche.slot][1])); },
+    soir: async f => {
+      const h = f.elements.heure.value, from = C.toMin(h) > nowMin(today) ? today : C.addDays(today, 1);
+      if (!await giveFile(Cal.soir(h, from), 'remplir-ma-journee', [['ics', 'text/calendar']])) return;
+      state.soir = h; save(); closeDlg(); toast('Rappel créé. Ouvre le fichier pour l’ajouter à ton agenda.');
+    },
     project: f => save1(f, 'projects', { name: f.elements.name.value.trim(), cat: f.cat.value, current: +f.current.value, target: +f.elements.target.value || 0, unit: f.unit.value.trim(), step: +f.step.value || 1, bySteps: f.bySteps.checked }),
     habit: f => {
       const v = { name: f.elements.name.value.trim(), icon: f.icon.value.trim(), target: +f.elements.target.value, unit: f.unit.value.trim(), max: f.max.checked };
@@ -957,13 +1072,20 @@
     }
   }, true);
   document.addEventListener('submit', e => { const n = e.target.dataset.form; if (n) { e.preventDefault(); FORM[n](e.target, e.submitter); } });
-  document.addEventListener('input', e => { if (e.target.form && e.target.form.dataset.form === 'activity') onEditorInput(e); });
+  document.addEventListener('input', e => {
+    const q = e.target.dataset.q; // le curseur bouge : la valeur suit, l'enregistrement se fait au relâchement
+    if (q) { const v = +e.target.value; e.target.style.setProperty('--p', v / e.target.max * 100 + '%'); $('[data-v]', e.target.closest('.qrow')).textContent = q === 'amount' ? eur(v) : nf(v); return; }
+    if (e.target.form && e.target.form.dataset.form === 'activity') onEditorInput(e); });
   document.addEventListener('change', e => {
     if (e.target.name === 'sexe' && e.target.closest('.hello')) { // la page s'adapte, puis demande le prénom
       dress(e.target.value); $('.suite').hidden = false;
       // à la souris, on peut écrire tout de suite ; au doigt, le clavier ne vient pas cacher le nouveau style
       if (window.matchMedia('(pointer: fine)').matches && !e.target.matches(':focus-visible')) $('.hello [name=name]').focus();
     }
+    const q = e.target.dataset.q, v = +e.target.value, key = e.target.dataset.key;
+    if (q === 'habit') note(s => setLog(s, key, v, fiche.date));
+    if (q === 'kcal') note(s => { s.meals[fiche.date].find(m => m.id === key).kcal = v; });
+    if (q === 'amount') { fiche.amount = v; quickRender(); }
     if (e.target.name === 'k') syncSort();
     if (e.target.name === 'bySteps') { const x = $('fieldset', e.target.form); x.disabled = x.hidden = e.target.checked; }
     if (e.target.form && e.target.form.dataset.form === 'calendar') syncCalendar();

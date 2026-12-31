@@ -13,6 +13,8 @@ Ouvrir `index.html` dans un navigateur (double-clic). Aucune installation, fonct
 - `tests/` : `npm test` (logique) et `npm run test:navigateur` (parcours complets avec les moteurs de Chrome et de Safari,
   après `npm install` puis `npx playwright-core install chromium webkit`)
 
+« Remplir ma journée » (en haut de la journée) : tâches, suivis, repas et dépenses au toucher ou au curseur, et un rappel quotidien par l’agenda du téléphone.
+
 Avant chaque publication : `npm run version`, sinon les téléphones gardent l’ancienne version.
 
 Les données sont enregistrées dans le navigateur, sur l'appareil utilisé. Pour les sauvegarder

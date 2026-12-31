@@ -164,3 +164,6 @@
   [data-style=garcon] h1 { font-size: 1.875rem; }
   [data-style=garcon] .cell .blk { background: var(--c) !important; border: 0; border-radius: 2px; }
 }
+
+/* remplissage rapide */
+[data-style=garcon] :is(.chip, .tuile, .raccourcis button) { border-radius: 6px; }

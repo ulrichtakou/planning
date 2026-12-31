@@ -18,7 +18,7 @@
     { id: 'libre', name: 'Temps libre', icon: '☁️', color: '#6FB7C4', goal: 0 }
   ];
   const create = today => ({ version: 3, name: '', sexe: '', theme: '', firstDate: today, fixedChecked: true, categories: Core.clone(base),
-    activities: [], done: {}, postponed: [], dropped: [], reviews: {}, habits: [], logs: {}, meals: {}, projects: [] });
+    activities: [], done: {}, postponed: [], dropped: [], reviews: {}, habits: [], logs: {}, meals: {}, expenses: {}, budget: 0, projects: [] });
 
   // Catégories de départ dont l'emoji ou la couleur suit le style choisi : [fille, garçon].
   // Une catégorie déjà personnalisée n'est jamais modifiée.
@@ -101,7 +101,7 @@
         { id: 'kcal', name: 'Calories', icon: '🍓', unit: 'kcal', target: 1500, max: true, source: 'meals' },
         { id: 'ang30', name: 'Anglais', icon: '💬', unit: 'min', target: 30, source: 'cat:anglais' }
       ],
-      logs: {}, meals: {},
+      logs: {}, meals: {}, expenses: {}, budget: 0,
       projects: [
         { id: 'p-business', name: 'Développement de mon business', cat: 'business', current: 0, target: 100, unit: '%', step: 5, bySteps: true, steps: [] },
         { id: 'p-epargne', name: 'Mon épargne', cat: 'perso', current: 0, target: 0, unit: '€', step: 10 },

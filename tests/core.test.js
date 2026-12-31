@@ -181,3 +181,10 @@ test('style : seules les catégories non personnalisées changent', () => {
   s.sexe = 'm'; Seed.accorde(s); assert.equal(perso().icon, '🏡'); s.sexe = 'f'; Seed.accorde(s); assert.equal(perso().icon, '🌸');
   perso().icon = '🎸'; s.sexe = 'm'; Seed.accorde(s); assert.equal(perso().icon, '🎸');
 });
+
+test('dépenses : total sur une période, et ce qui revient le plus souvent', () => {
+  const s = Seed.create(MON); assert.equal(C.spent(s, MON), 0);
+  s.expenses = { '2026-12-31': [{ cat: 'resto', amount: 99 }], '2027-01-04': [{ cat: 'courses', amount: 0.1 }, { cat: 'resto', amount: 0.2 }], '2027-01-05': [{ cat: 'courses', amount: 0.1 }] };
+  assert.equal(C.spent(s, MON), 0.3); assert.equal(C.spent(s, '2027-01-01', '2027-01-31'), 0.4);
+  assert.deepEqual(C.frequent(s.expenses, x => x.cat + x.amount, 2), [{ cat: 'courses', amount: 0.1 }, { cat: 'resto', amount: 0.2 }]);
+});

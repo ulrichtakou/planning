@@ -448,6 +448,19 @@
     return { total, filled, met, avg: filled ? total / filled : 0 };
   }
 
+  // Dépenses : { date: [{ cat, amount }] }
+  function spent(state, from, to) {
+    let n = 0;
+    for (const d of Object.keys(state.expenses)) if (d >= from && (to || from) >= d) for (const x of state.expenses[d]) n += +x.amount || 0;
+    return Math.round(n * 100) / 100;
+  }
+  // Ce qui revient le plus souvent dans un journal { date: [entrées] } ; à égalité, le plus récent d'abord.
+  function frequent(log, key, n) {
+    const m = new Map();
+    for (const d of Object.keys(log).sort()) for (const x of log[d]) { const k = key(x), v = m.get(k); m.set(k, { n: v ? v.n + 1 : 1, d, x }); }
+    return [...m.values()].sort((a, b) => b.n - a.n || b.d.localeCompare(a.d)).slice(0, n).map(v => v.x);
+  }
+
   // Avancement d'un projet : étapes cochées, ou valeur chiffrée.
   function projectProgress(p) {
     const steps = p.steps || [];
@@ -467,7 +480,7 @@
     return r;
   }
 
-  return { addDays, diffDays, dow, weekStart, monthStart, monthEnd, daysInMonth, addMonths, localDate, isDate, range,
+  return { spent, frequent, addDays, diffDays, dow, weekStart, monthStart, monthEnd, daysInMonth, addMonths, localDate, isDate, range,
     toMin, toHM, fmtDur, uid, clone, matches, occurrences, getOcc, getAct, addActivity, updateOcc, deleteOcc, cutSeries, setDone,
     freeSlot, postpone, spread, drop, computeReview, archiveReviews, refreshReviews, review, summary,
     habitValue, habitMet, habitStats, projectProgress, hours };
