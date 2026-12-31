@@ -2,7 +2,7 @@
    VERSION change à chaque publication (vérifié par tests/sw.test.js) : le navigateur télécharge alors
    la nouvelle version complète en arrière-plan, puis l'utilise à l'ouverture suivante.
    Les données saisies ne passent pas par ici : elles restent dans le localStorage. */
-const VERSION = '8ab2b5f0c1';
+const VERSION = 'ad26f277eb';
 const CACHE = 'planning-' + VERSION;
 const FILES = ['./', 'index.html', 'css/style.css', 'css/sombre.css', 'css/garcon.css', 'js/core.js', 'js/planner.js', 'js/calendar.js', 'js/seed.js', 'js/app.js', 'manifest.webmanifest',
   'fonts/barlow-condensed-latin-800-italic.woff2', 'fonts/nunito-latin-wght-normal.woff2', 'fonts/dancing-script-latin-wght-normal.woff2',

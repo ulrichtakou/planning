@@ -502,8 +502,6 @@
   const ICONS = { jour: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>', semaine: '<path d="M4 5v14M9.3 5v9M14.6 5v14M20 5v6"/>', mois: '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', annee: '<path d="M4 20V13M9.3 20V8M14.6 20v-9M20 20V4"/>', objectifs: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/>' };
   const tabIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
   // Style « garçon » ou d'origine. index.html fait la même chose avant le premier affichage, pour éviter un flash.
-  const FLEUR = $('link[rel=icon]').href, COCHE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0C1016"/><path d="M8.5 16.5l5 5 10-11" fill="none" stroke="#C9F23B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-  const GRIS = COCHE.replace(encodeURIComponent('#0C1016'), encodeURIComponent('#2B2B2E')).replace(encodeURIComponent('#C9F23B'), 'white');
   const themeOf = sexe => state.theme || (sexe === 'm' ? 'sombre' : 'clair'); // sans choix : le mode d'origine de chaque style
   function dress(sexe) {
     const g = sexe === 'm', neutre = !sexe && !state.name, root = document.documentElement; // accueil sans réponse : style neutre
@@ -511,7 +509,6 @@
     const t = root.dataset.theme = neutre ? 'clair' : themeOf(sexe), b = $('#theme');
     b.title = t === 'sombre' ? 'Passer au mode clair' : 'Passer au mode sombre'; b.setAttribute('aria-label', b.title);
     $('meta[name=theme-color]').content = neutre ? '#E9E9EB' : g ? '#0C1016' : t === 'sombre' ? '#542361' : '#45C7CF';
-    const i = $('link[rel=icon]'), h = neutre ? GRIS : g ? COCHE : FLEUR; if (i.href !== h) i.href = h;
   }
   function render() {
     const f = document.activeElement, main = $('#main');
